@@ -79,16 +79,6 @@
   text-align: center;
 }
 
-.welcomeTitle {
-  font-family: var(--font-display);
-  font-size: clamp(25px, 7vw, 31px);
-  font-weight: 600;
-  line-height: 1.2;
-  letter-spacing: -.015em;
-  max-width: 19ch;
-  margin: 6px 0 0;
-}
-
 .welcomeText {
   margin: 0;
   font-size: 15.5px;

@@ -9,6 +9,7 @@
  * руками в BotFather и не разойтись с адресом приложения.
  */
 import { Bot, InlineKeyboard } from 'grammy';
+import { BRAND_NAME } from '@/lib/brand';
 
 function required(name: string): string {
   const value = process.env[name];
@@ -35,7 +36,7 @@ bot.command('start', async (ctx) => {
   const url = payload ? `${appUrl}/connect?c=${encodeURIComponent(payload)}` : appUrl;
 
   await ctx.reply(
-    'Дневник сна малыша. Отмечайте сны одной кнопкой — остальное посчитается само.',
+    `${BRAND_NAME} Дневник сна малыша. Отмечайте сны одной кнопкой — остальное посчитается само.`,
     { reply_markup: new InlineKeyboard().webApp('Открыть дневник', url) },
   );
 });

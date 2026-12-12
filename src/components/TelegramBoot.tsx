@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { webApp } from '@/lib/telegram-client';
-import { Moon } from './Moon';
+import { BrandMark } from './BrandMark';
 import styles from '@/app/page.module.css';
 
 /**
@@ -47,7 +47,7 @@ export function TelegramBoot({ botUsername }: { botUsername?: string | null }) {
   if (outside) {
     return (
       <main className={styles.gate}>
-        <Moon />
+        <BrandMark />
         <h1>Дневник открывается в Telegram</h1>
         <p>
           Это мини-приложение живёт внутри Telegram: там оно узнаёт вас без паролей.
@@ -64,7 +64,7 @@ export function TelegramBoot({ botUsername }: { botUsername?: string | null }) {
 
   return (
     <main className={styles.gate}>
-      <h1>Сонное царство</h1>
+      <BrandMark />
       <p>{error ?? 'Открываем дневник…'}</p>
     </main>
   );

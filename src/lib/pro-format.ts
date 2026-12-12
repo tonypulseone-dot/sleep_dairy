@@ -30,7 +30,12 @@ export function ageWords(from: string, now: Date): string {
     const weeks = Math.floor(daysSince(from, now) / 7);
     return `${weeks} ${plural(weeks, 'неделя', 'недели', 'недель')}`;
   }
-  return `${months} ${plural(months, 'месяц', 'месяца', 'месяцев')}`;
+  const years = Math.floor(months / 12);
+  const remainder = months % 12;
+  const monthText = `${remainder} ${plural(remainder, 'месяц', 'месяца', 'месяцев')}`;
+  if (!years) return monthText;
+  const yearText = `${years} ${plural(years, 'год', 'года', 'лет')}`;
+  return remainder ? `${yearText} ${monthText}` : yearText;
 }
 
 /** Возраст в месяцах по дате рождения. */

@@ -45,7 +45,7 @@ export function insideTelegram(): boolean {
 }
 
 /** Фон страницы в каждой теме — тот же, что --bg в globals.css. */
-export const THEME_BG: Record<Theme, string> = { light: '#F7F5F0', dark: '#0B0F1A' };
+export const THEME_BG: Record<Theme, string> = { light: '#F5F4F7', dark: '#19191F' };
 
 /**
  * Красит рамку Telegram — шапку над приложением и подложку при прокрутке —

@@ -1,5 +1,6 @@
 'use client';
 
+import { BrandMark } from "./BrandMark";
 import Link from 'next/link';
 import { unwrap } from '@/lib/action-result';
 import { useState, useTransition } from 'react';
@@ -31,6 +32,7 @@ export function ProLogin() {
   return (
     <main className={styles.loginScreen}>
       <form className={styles.loginForm} onSubmit={submit}>
+        <BrandMark compact />
         <h1>Кабинет консультанта</h1>
         <p className={styles.hint}>Дневники ваших клиенток — с любого устройства.</p>
 

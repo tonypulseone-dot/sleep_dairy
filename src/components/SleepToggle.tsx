@@ -101,7 +101,7 @@ export function SleepToggle({
           type="button"
           onClick={act}
           disabled={pending}
-          className={`${styles.big} ${isSleeping ? styles.wake : styles.sleep}`}
+          className={styles.big}
         >
           <span className={styles.bigLabel}>{isSleeping ? words.wokeUp : words.fellAsleep}</span>
         </button>

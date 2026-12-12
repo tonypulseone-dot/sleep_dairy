@@ -1,62 +1,46 @@
 .wrap { display: flex; flex-direction: column; align-items: center; gap: 18px; }
 
-/*
- * Мишень для пальца в темноте, одной рукой, с ребёнком на второй.
- * Круг, а не прямоугольник: в него легче попасть не глядя.
- */
 .big {
+  --outline: url('/brand/sleep-outline-light.png');
+  position: relative;
   width: 100%;
-  aspect-ratio: 1;
-  border-radius: 50%;
+  min-height: 64px;
+  aspect-ratio: 2.25;
   display: grid;
   place-items: center;
-  transition: transform 140ms ease, box-shadow 140ms ease, filter 140ms ease;
+  isolation: isolate;
+  border-radius: 50%;
+  transition: transform 140ms ease;
+}
+
+.big::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-color: var(--ink);
+  mask: var(--outline) center / 100% 100% no-repeat;
+}
+
+:global(:root[data-theme='dark']) .big {
+  --outline: url('/brand/sleep-outline-dark.png');
 }
 
 .bigLabel {
-  font-family: var(--font-display);
-  font-size: clamp(21px, 6vw, 26px);
+  font-family: var(--font-ui);
+  font-size: clamp(19px, 5.4vw, 25px);
   font-weight: 600;
-  letter-spacing: -.01em;
+  white-space: nowrap;
 }
 
-.big:active { transform: scale(.965); }
-.big:disabled { filter: saturate(.55); cursor: default; }
+.big:active { transform: scale(.97); }
+.big:focus-visible { outline: 2px solid var(--accent); outline-offset: 5px; }
+.big:disabled { opacity: .55; cursor: wait; }
 
-.sleep {
-  background: var(--accent);
-  color: var(--accent-ink);
-  box-shadow: var(--shadow-lift), 0 0 44px -8px color-mix(in srgb, var(--accent) var(--glow), transparent);
-}
-
-.wake {
-  background: var(--wake);
-  color: var(--wake-ink);
-  box-shadow: var(--shadow-lift), 0 0 44px -8px color-mix(in srgb, var(--wake) var(--glow), transparent);
-}
-
-/*
- * Ночью кнопка не светит. Виктория про это говорила прямо: «в ночи очень
- * в глаза светит белый свет». Залитый круг на пол-экрана — то же самое,
- * поэтому в тёмной теме остаются обводка и подпись.
- */
-:global(:root[data-theme='dark']) .sleep {
-  background: var(--night-soft);
-  color: var(--night-ink);
-  border: 2px solid var(--night);
-  /* Неоновое кольцо: ореол наружу и чуть внутрь — видно, но не слепит. */
-  box-shadow:
-    0 0 26px -6px color-mix(in srgb, var(--night) var(--glow), transparent),
-    inset 0 0 18px -8px color-mix(in srgb, var(--night) var(--glow), transparent);
-}
-
-:global(:root[data-theme='dark']) .wake {
-  background: var(--day-soft);
-  color: var(--day-ink);
-  border: 2px solid var(--day);
-  box-shadow:
-    0 0 26px -6px color-mix(in srgb, var(--day) var(--glow), transparent),
-    inset 0 0 18px -8px color-mix(in srgb, var(--day) var(--glow), transparent);
+@media (prefers-reduced-motion: reduce) {
+  .big { transition: none; }
+  .big:active { transform: none; }
 }
 
 .status { text-align: center; min-height: 48px; display: flex; flex-direction: column; gap: 3px; }
@@ -105,13 +89,7 @@
 
 .fix { font-size: 13.5px; color: var(--day-ink); text-decoration: underline; text-underline-offset: 3px; }
 
-/*
- * Глубокая ночь (от полуночи до утра, data-hush): цветной круг на пол-экрана
- * приглушаем ещё сильнее — мама смотрит на него в полной темноте. Текст
- * остаётся читаемым: подпись крупная, контраст после приглушения выше 4.5.
- */
-:global(:root[data-theme='dark'][data-hush]) .big { filter: brightness(.72) saturate(.72); }
-:global(:root[data-theme='dark'][data-hush]) .big:disabled { filter: brightness(.6) saturate(.5); }
+:global(:root[data-theme='dark'][data-hush]) .big::before { background-color: var(--ink-2); }
 
 .error {
   margin: -4px 0 0; padding: 8px 12px; border-radius: 12px; text-align: center;

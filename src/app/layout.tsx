@@ -7,12 +7,14 @@ import { isDeepNight, resolveTheme } from '@/lib/theme';
 import { NightHush } from '@/components/NightHush';
 import { THEME_BG } from '@/lib/telegram-client';
 import { TelegramChrome } from '@/components/TelegramChrome';
+import { BRAND_NAME } from '@/lib/brand';
 import './fonts.css';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'Дневник сна',
+  title: BRAND_NAME,
   description: 'Дневник сна малыша в одно касание',
+  applicationName: BRAND_NAME,
 };
 
 export const viewport: Viewport = {

@@ -7,7 +7,7 @@ import { useRouter } from 'next/navigation';
 import { createChild } from '@/app/actions';
 import { childWords, type ChildSex } from '@/lib/words';
 import { ConsentBox } from './ConsentBox';
-import { Moon } from './Moon';
+import { BrandMark } from './BrandMark';
 import styles from './Onboarding.module.css';
 
 /**
@@ -84,8 +84,7 @@ export function Onboarding({ consultantName }: { consultantName: string | null }
   if (step === 'welcome') {
     return (
       <main className={styles.welcome}>
-        <Moon />
-        <h1 className={styles.welcomeTitle}>Добро пожаловать в сонное царство</h1>
+        <h1><BrandMark /></h1>
         <p className={styles.welcomeText}>
           Здесь вы отмечаете сны малыша одной кнопкой. Ничего считать не нужно —
           и ничего страшного, если какой-то сон вы пропустите.

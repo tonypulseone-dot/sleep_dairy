@@ -11,12 +11,16 @@
 
 .head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
 
+.dayHeading { min-width: 0; }
+.dayHeading > [role="img"] { margin-bottom: 8px; }
+
 .name {
   font-family: var(--font-display);
   font-size: 21px;
   font-weight: 600;
   letter-spacing: -.01em;
   margin: 0;
+  overflow-wrap: anywhere;
 }
 
 .date { font-size: 13px; color: var(--ink-3); }

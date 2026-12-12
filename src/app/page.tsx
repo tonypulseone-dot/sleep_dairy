@@ -8,6 +8,7 @@ import { gigachatConfigured } from '@/lib/gigachat';
 import { childWords } from '@/lib/words';
 import { SexPrompt } from '@/components/SexPrompt';
 import { defaultConsultant } from '@/lib/default-consultant';
+import { BrandMark } from '@/components/BrandMark';
 import { SleepToggle } from '@/components/SleepToggle';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { TelegramBoot } from '@/components/TelegramBoot';
@@ -171,7 +172,8 @@ export default async function Home() {
   return (
     <main className={styles.screen}>
       <header className={styles.head}>
-        <div>
+        <div className={styles.dayHeading}>
+          <BrandMark compact />
           <p className={styles.name}>{child.name}</p>
           <span className={styles.date}>{dateLabel}</span>
         </div>

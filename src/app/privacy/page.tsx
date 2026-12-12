@@ -1,10 +1,11 @@
+import { BRAND_NAME } from '@/lib/brand';
 import type { Metadata } from 'next';
 import { BackButton } from '@/components/BackButton';
 import { LEGAL, POLICY_UPDATED, legalGaps, orGap } from '@/lib/legal';
 import styles from '@/components/Privacy.module.css';
 
 export const metadata: Metadata = {
-  title: 'Политика конфиденциальности — Дневник сна',
+  title: `Политика конфиденциальности — ${BRAND_NAME}`,
   description: 'Какие данные хранит дневник сна, зачем они нужны и как их удалить',
 };
 

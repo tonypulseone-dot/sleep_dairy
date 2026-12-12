@@ -1,0 +1,10 @@
+.mark {
+  display: block;
+  width: 150px;
+  max-width: 100%;
+  aspect-ratio: 1.78;
+  background-color: var(--ink);
+  mask: url('/brand/wordmark.png') center / contain no-repeat;
+}
+
+.compact { width: 72px; }

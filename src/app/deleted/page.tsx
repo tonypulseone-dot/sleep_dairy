@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Moon } from '@/components/Moon';
+import { BrandMark } from '@/components/BrandMark';
 import styles from '@/components/Deleted.module.css';
 
 /**
@@ -13,7 +13,7 @@ import styles from '@/components/Deleted.module.css';
 export default function DeletedPage() {
   return (
     <main className={styles.screen}>
-      <Moon />
+      <BrandMark />
       <h1>Дневник удалён</h1>
       <p className={styles.text}>
         Записи о снах и кормлениях, данные малыша и доступ консультанта стёрты. Спасибо,

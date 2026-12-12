@@ -75,7 +75,7 @@
 }
 .wakeLine {
   justify-self: center; align-self: stretch; width: 0;
-  border-left: 2px dashed var(--wake);
+  border-left: 2px dashed var(--stat-wake);
   opacity: .55;
 }
 .wakeText { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; }
