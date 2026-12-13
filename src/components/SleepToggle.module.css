@@ -1,9 +1,16 @@
-.wrap { display: flex; flex-direction: column; align-items: center; gap: 18px; }
+.wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  width: 100%;
+  max-width: 360px;
+}
 
 .big {
   --outline: url('/brand/sleep-outline-light.png');
   position: relative;
-  width: 100%;
+  width: min(60vw, 234px);
   min-height: 64px;
   aspect-ratio: 2.25;
   display: grid;

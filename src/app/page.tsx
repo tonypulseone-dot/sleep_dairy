@@ -17,7 +17,6 @@ import { todayOf } from '@/lib/today';
 import { ageInMonths, ownNapLength, ownNightLength, rhythmHint } from '@/lib/rhythm';
 import { resolveTheme } from '@/lib/theme';
 import {
-  daySegments,
   dayStartInstant,
   formatDuration,
   openingNight,
@@ -82,14 +81,6 @@ export default async function Home() {
       .filter((row) => row.sleepDay === sleepDay)
       .map((row) => ({ startedAt: row.startedAt, endedAt: row.endedAt }));
   const totals = summarizeDay(today, records, window, now, openingNight(recordsOf(shiftDate(today, 1)), window));
-  // Кольцо — по часам, а не по суткам дневника: ночь, в которую малыш ушёл
-  // вечером, уже в следующих сутках, но на кольце сегодняшнего вечера она нужна.
-  const segments = daySegments(
-    today,
-    weekRows.map((row) => ({ startedAt: row.startedAt, endedAt: row.endedAt })),
-    window,
-    now,
-  );
 
   // Ориентир: сперва ритм самого ребёнка, и только пока его нет — её таблица.
   const weekDays = Array.from({ length: 7 }, (_, offset) => {
@@ -124,7 +115,6 @@ export default async function Home() {
   const hintText = open ? sleepHintText : wakeHintText;
 
   const elapsedToday = Math.round((now.getTime() - dayStartInstant(today, window).getTime()) / 60000);
-  const nowMinutes = elapsedToday >= 0 && elapsedToday <= 1440 ? elapsedToday : null;
 
   const lastEnded = endedRows[0] ?? null;
 
@@ -152,7 +142,7 @@ export default async function Home() {
    * умилительной: ночью она повторяет её же метод — не брать телефон,
    * отметить утром.
    */
-  const isNight = nowMinutes !== null && sleepKindOf(now, window) === 'night';
+  const isNight = elapsedToday >= 0 && elapsedToday <= 1440 && sleepKindOf(now, window) === 'night';
   const support = stale
     ? null
     : open
@@ -204,9 +194,6 @@ export default async function Home() {
         <SleepToggle
           sleepingSince={open ? open.startedAt.toISOString() : null}
           awakeSince={lastEnded?.endedAt ? lastEnded.endedAt.toISOString() : null}
-          segments={segments}
-          dayBoundary={child.dayBoundaryMinutes}
-          nowMinutes={nowMinutes}
           hint={hintText}
           stale={stale}
           sex={child.sex}

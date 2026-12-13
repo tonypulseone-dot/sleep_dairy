@@ -4,8 +4,6 @@ import { unwrap } from '@/lib/action-result';
 import { useEffect, useState, useTransition } from 'react';
 import Link from 'next/link';
 import { startSleep, stopSleep } from '@/app/actions';
-import { SleepRing } from './SleepRing';
-import type { DaySegment } from '@/lib/sleep-day';
 import { childWords, type ChildSex } from '@/lib/words';
 import { haptic } from '@/lib/telegram-client';
 import styles from './SleepToggle.module.css';
@@ -15,9 +13,6 @@ interface Props {
   sleepingSince: string | null;
   /** Конец последнего сна — от него считаем бодрствование. */
   awakeSince: string | null;
-  segments: DaySegment[];
-  dayBoundary: number;
-  nowMinutes: number | null;
   /** «обычно бодрствует около 1 ч 25 мин» — пусто, если показывать нечего. */
   hint: string | null;
   /** Сон идёт неправдоподобно долго: похоже, забыли отметить пробуждение. */
@@ -39,9 +34,6 @@ const OFFSETS = [0, 5, 10, 15] as const;
 export function SleepToggle({
   sleepingSince,
   awakeSince,
-  segments,
-  dayBoundary,
-  nowMinutes,
   hint,
   stale,
   sex,
@@ -96,16 +88,14 @@ export function SleepToggle({
 
   return (
     <div className={styles.wrap}>
-      <SleepRing segments={segments} dayBoundary={dayBoundary} nowMinutes={nowMinutes}>
-        <button
-          type="button"
-          onClick={act}
-          disabled={pending}
-          className={styles.big}
-        >
-          <span className={styles.bigLabel}>{isSleeping ? words.wokeUp : words.fellAsleep}</span>
-        </button>
-      </SleepRing>
+      <button
+        type="button"
+        onClick={act}
+        disabled={pending}
+        className={styles.big}
+      >
+        <span className={styles.bigLabel}>{isSleeping ? words.wokeUp : words.fellAsleep}</span>
+      </button>
 
       {error && (
         <p className={styles.error} role="alert">
