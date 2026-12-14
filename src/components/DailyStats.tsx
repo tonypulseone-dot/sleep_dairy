@@ -5,22 +5,6 @@ import Link from 'next/link';
 import { summarizeMetric, type MetricKey, type StatDay } from '@/lib/daily-stats';
 import styles from './DailyStats.module.css';
 
-/**
- * Статистика по дням — как Виктория её и описала: «просто цифры изо дня
- * в день», чтобы за пять дней одним взглядом увидеть, как, например,
- * уменьшался дневной сон.
- *
- * Каждая цифра суток — своя полоса: название, среднее и разброс, под ними
- * столбики дней со значением и разницей с предыдущим днём. Графиков нет —
- * их попросили убрать: динамику показывают сами цифры и стрелки ↑↓.
- * Наведение (или нажатие у консультанта) подсвечивает день и пишет его
- * словами — ничего не прячется за подсказкой.
- *
- * Цветная метка у названия — та же, что у сна в дневнике (ночной синий,
- * дневной янтарный); бодрствование — зелёным, суточный — нейтральным.
- * Текст — всегда цветами текста.
- */
-
 export interface StatDayView extends StatDay {
   /** «пн» */
   weekday: string;
@@ -42,14 +26,6 @@ function clock(minutes: number): string {
   const sign = minutes < 0 ? '−' : '';
   const value = Math.abs(minutes);
   return `${sign}${Math.floor(value / 60)}:${String(value % 60).padStart(2, '0')}`;
-}
-
-/** 41 → «41 мин», 130 → «2 ч 10 мин» — для фразы о разнице. */
-function words(minutes: number): string {
-  const hours = Math.floor(minutes / 60);
-  const rest = minutes % 60;
-  if (hours === 0) return `${rest} мин`;
-  return rest === 0 ? `${hours} ч` : `${hours} ч ${rest} мин`;
 }
 
 export function DailyStats({
@@ -107,17 +83,10 @@ function Metric({ metric, days, linkDays }: { metric: MetricKey; days: StatDayVi
     }
     const day = days[active];
     if (day.empty) return <>{day.full}: записей нет</>;
-    const delta = summary.deltas[active];
     return (
       <>
         {day.full}: <b>{clock(day.values[metric])}</b>
-        {day.isToday
-          ? ', сутки ещё идут'
-          : delta === null
-            ? ''
-            : delta === 0
-              ? ', как накануне'
-              : `, на ${words(Math.abs(delta))} ${delta > 0 ? 'больше' : 'меньше'}, чем накануне`}
+        {day.isToday && ', сутки ещё идут'}
       </>
     );
   })();
@@ -138,7 +107,6 @@ function Metric({ metric, days, linkDays }: { metric: MetricKey; days: StatDayVi
       <div className={styles.scroller} ref={scroller}>
         <div className={styles.strip} style={{ gridTemplateColumns: `repeat(${days.length}, minmax(var(--col), 1fr))` }}>
           {days.map((day, index) => {
-            const delta = summary.deltas[index];
             const label = day.empty
               ? `${day.full}: записей нет`
               : `${day.full}: ${clock(day.values[metric])}${day.isToday ? ', сутки ещё идут' : ''}`;
@@ -147,15 +115,6 @@ function Metric({ metric, days, linkDays }: { metric: MetricKey; days: StatDayVi
                 <span className={styles.weekday}>{day.isToday ? 'сег.' : day.weekday}</span>
                 <span className={styles.date}>{day.date}</span>
                 <span className={styles.value}>{day.empty ? '—' : clock(day.values[metric])}</span>
-                <span className={styles.delta}>
-                  {day.isToday && !day.empty
-                    ? 'пока'
-                    : delta === null
-                      ? ' '
-                      : delta === 0
-                        ? '='
-                        : `${delta > 0 ? '↑' : '↓'}${clock(Math.abs(delta))}`}
-                </span>
               </>
             );
             const props = {

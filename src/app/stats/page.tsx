@@ -126,8 +126,7 @@ export default async function StatsPage({
       <DailyStats days={view} metrics={tab === 'all' ? METRIC_KEYS : [tab]} linkDays />
 
       <p className={styles.hint}>
-        Стрелка под цифрой — разница с предыдущим днём. Сегодняшние сутки ещё идут, поэтому в среднее
-        не входят. Нажмите на день, чтобы открыть его в дневнике.
+        Среднее рассчитано по завершённым суткам. Нажмите на день, чтобы открыть его в дневнике.
       </p>
     </main>
   );

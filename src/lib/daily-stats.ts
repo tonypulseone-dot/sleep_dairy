@@ -6,8 +6,7 @@
  * Сутки — как в остальном дневнике (см. sleep-day.ts): ночь, которой они
  * начинаются, дневные сны и бодрствование до ухода в следующую ночь.
  * Сегодняшние сутки ещё идут: их цифры показываем, но в среднее, минимум,
- * максимум и сравнение с соседним днём они не идут — иначе любой вечер
- * выглядел бы провалом.
+ * максимум они не идут.
  */
 import {
   durationMinutes,
@@ -88,27 +87,20 @@ export interface MetricSummary {
   average: number | null;
   min: number | null;
   max: number | null;
-  /** Разница с предыдущими сутками (по индексу дня); null — сравнивать не с чем. */
-  deltas: (number | null)[];
 }
 
-/** Сутки, которые идут в среднее и сравнение: закончились и записаны. */
+/** Сутки, которые идут в среднее: закончились и записаны. */
 export function isComplete(day: StatDay): boolean {
   return !day.isToday && !day.empty;
 }
 
 export function summarizeMetric(days: StatDay[], key: MetricKey): MetricSummary {
   const values = days.filter(isComplete).map((day) => day.values[key]);
-  const deltas = days.map((day, index) => {
-    const previous = days[index - 1];
-    return previous && isComplete(day) && isComplete(previous) ? day.values[key] - previous.values[key] : null;
-  });
-  if (values.length === 0) return { average: null, min: null, max: null, deltas };
+  if (values.length === 0) return { average: null, min: null, max: null };
   return {
     average: Math.round(values.reduce((sum, value) => sum + value, 0) / values.length),
     min: Math.min(...values),
     max: Math.max(...values),
-    deltas,
   };
 }
 

@@ -45,7 +45,7 @@ test('цифры суток: ночь, дневной, суточный и бо�
   assert.ok(days.every((day) => !day.empty && !day.isToday));
 });
 
-test('сегодня бодрствование идёт до сих пор, а в среднее и сравнение день не берём', () => {
+test('сегодня бодрствование идёт до сих пор, а в среднее день не берём', () => {
   const days = dailyStats({
     days: periodDays('2026-10-10', 3),
     records,
@@ -59,13 +59,12 @@ test('сегодня бодрствование идёт до сих пор, а 
   assert.equal(today.values.wake, 270 + 180);
 
   const day = summarizeMetric(days, 'day');
-  assert.deepEqual(day.deltas, [null, -60, null]);
   assert.equal(day.average, 150);
   assert.equal(day.min, 120);
   assert.equal(day.max, 180);
 });
 
-test('день без записей — пропуск: не ноль в среднем и не сравнение через него', () => {
+test('день без записей исключается из среднего', () => {
   const days = dailyStats({
     days: ['2026-10-07', '2026-10-08', '2026-10-09'],
     records,
@@ -75,7 +74,6 @@ test('день без записей — пропуск: не ноль в сре
   });
   assert.equal(days[0].empty, true);
   const total = summarizeMetric(days, 'total');
-  assert.deepEqual(total.deltas, [null, null, -60]);
   assert.equal(total.average, 810);
 });
 
@@ -83,5 +81,4 @@ test('если записей нет совсем, сводки нет', () => {
   const days = dailyStats({ days: ['2026-10-01'], records: [], window: moscow, today: '2026-10-11', now: new Date() });
   const summary = summarizeMetric(days, 'wake');
   assert.equal(summary.average, null);
-  assert.deepEqual(summary.deltas, [null]);
 });

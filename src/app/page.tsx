@@ -5,7 +5,6 @@ import { db } from '@/db';
 import { accessGrants, rhythmNorms, sleeps } from '@/db/schema';
 import { IconBottle, IconChart, IconForward, IconImport, IconSettings, IconToy, IconUser } from '@/components/Icons';
 import { gigachatConfigured } from '@/lib/gigachat';
-import { childWords } from '@/lib/words';
 import { SexPrompt } from '@/components/SexPrompt';
 import { defaultConsultant } from '@/lib/default-consultant';
 import { BrandMark } from '@/components/BrandMark';
@@ -149,9 +148,7 @@ export default async function Home() {
       ? isNight
         ? 'Ночь. Отложите телефон — отметите утром.'
         : 'Спит. Это время можно потратить на себя.'
-      : todayRows.length === 0
-        ? 'Отметьте первый сон, когда малыш уснёт.'
-        : null;
+      : null;
 
   const dateLabel = new Intl.DateTimeFormat('ru-RU', {
     day: 'numeric',
@@ -199,16 +196,6 @@ export default async function Home() {
           sex={child.sex}
         />
       </div>
-
-      {/*
-        Малыш уснул час назад, а мама вспомнила только сейчас: «5/10/15 мин»
-        так далеко не достают. Ведём сразу в форму с «Ещё спит».
-      */}
-      {!open && (
-        <Link href="/day?add=1&asleep=1" className={styles.earlier}>
-          {childWords(child.sex).fellAsleep} раньше? Укажите время
-        </Link>
-      )}
 
       {/* Забыла нажать вовремя или вносит вчерашний день — отдельная заметная кнопка. */}
       <Link href="/day?add=1" className={styles.manual}>
