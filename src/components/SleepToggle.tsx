@@ -7,25 +7,56 @@ import Link from 'next/link';
 import { startSleep, stopSleep } from '@/app/actions';
 import { childWords, type ChildSex } from '@/lib/words';
 import { haptic } from '@/lib/telegram-client';
-import styles from './SleepToggle.module.css';
 
 interface Props {
-  /** Момент начала текущего сна, если ребёнок спит прямо сейчас. */
   sleepingSince: string | null;
-  /** Конец последнего сна — от него считаем бодрствование. */
   awakeSince: string | null;
-  /** «обычно бодрствует около 1 ч 25 мин» — пусто, если показывать нечего. */
+  sinceClock: string | null;
   hint: string | null;
-  /** Сон идёт неправдоподобно долго: похоже, забыли отметить пробуждение. */
   stale: boolean;
   sex: ChildSex | null;
 }
 
 const OFFSETS = [0, 5, 10, 15] as const;
 
+function Stars() {
+  return (
+    <svg className="stars" aria-hidden="true" viewBox="0 0 380 188" fill="currentColor">
+      {[
+        [28, 83, 1],
+        [88, 28, 0.62],
+        [329, 150, 0.9],
+        [351, 58, 0.68],
+        [68, 166, 0.7],
+        [280, 12, 0.8],
+      ].map(([x, y, r]) => (
+        <path
+          key={x}
+          transform={`translate(${x} ${y}) scale(${r})`}
+          d="M0-9Q1-1 8 0 1 1 0 9-1 1-8 0-1-1 0-9"
+        />
+      ))}
+      {[
+        [16, 132, 2],
+        [50, 54, 2.4],
+        [316, 25, 1.8],
+        [362, 119, 2.3],
+        [145, 18, 2],
+        [33, 156, 1.5],
+        [251, 165, 1.8],
+        [122, 176, 1.7],
+        [342, 92, 1.3],
+      ].map(([x, y, r]) => (
+        <circle key={x} cx={x} cy={y} r={r} opacity=".7" />
+      ))}
+    </svg>
+  );
+}
+
 export function SleepToggle({
   sleepingSince,
   awakeSince,
+  sinceClock,
   hint,
   stale,
   sex,
@@ -39,8 +70,6 @@ export function SleepToggle({
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
-  // Часы тикают только в браузере: на сервере «сейчас» ещё нет,
-  // и нарисованное время разошлось бы с разметкой при гидрации.
   useEffect(() => {
     if (!since) return;
     const from = new Date(since).getTime();
@@ -48,17 +77,14 @@ export function SleepToggle({
     tick();
     const timer = setInterval(tick, 5_000);
     document.addEventListener('visibilitychange', tick);
-    return () => { clearInterval(timer); document.removeEventListener('visibilitychange', tick); };
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', tick);
+    };
   }, [since]);
 
-  // Без отсчёта (ни одного сна) показываем не старое значение, а ничего.
   const minutes = since ? elapsed : null;
-
-  /*
-   * Проснуться «N мин назад» можно, только если сон длится дольше N минут:
-   * иначе пробуждение оказалось бы раньше засыпания. Такие варианты гасим,
-   * а выбранный недоступный — сбрасываем на «сейчас».
-   */
+  const showElapsed = minutes !== null && (isSleeping || minutes < 16 * 60);
   const unavailable = (value: number) => isSleeping && value > 0 && minutes !== null && value >= minutes;
   const chosen = unavailable(offset) ? 0 : offset;
 
@@ -72,7 +98,6 @@ export function SleepToggle({
         haptic('success');
         setOffset(0);
       } catch (cause) {
-        // Ошибку показываем словами под кнопкой, а не роняем весь экран.
         haptic('error');
         setError(cause instanceof Error ? cause.message : 'Не получилось сохранить — попробуйте ещё раз');
       }
@@ -80,73 +105,75 @@ export function SleepToggle({
   };
 
   return (
-    <div className={styles.wrap}>
-      <button
-        type="button"
-        onClick={act}
-        disabled={pending}
-        className={styles.big}
-      >
-        <span className={styles.bigLabel}>{isSleeping ? words.wokeUp : words.fellAsleep}</span>
-        {minutes !== null && <small className={styles.timer}>{elapsedLabel(minutes,isSleeping)}</small>}
-      </button>
+    <>
+      <section className="hero">
+        <div className="nightSky">
+          <Stars />
+          <button type="button" onClick={act} disabled={pending} className="toggle">
+            <strong>{isSleeping ? words.wokeUp : words.fellAsleep}</strong>
+            {showElapsed && <small>{elapsedLabel(minutes, isSleeping)}</small>}
+          </button>
+        </div>
 
-      {error && (
-        <p className={styles.error} role="alert">
-          {error}
-        </p>
-      )}
-
-      <div className={styles.status} aria-live="polite">
-        {!since && <p className={styles.elapsed}>Первый сон ещё не отмечен</p>}
-        {stale ? (
-          <p className={styles.hint}>
-            Похоже, пробуждение не отметили.{' '}
-            <Link href="/day" className={styles.fix}>
-              Вписать время
-            </Link>
+        {error && (
+          <p className="errorNote" role="alert">
+            {error}
           </p>
-        ) : (
-          hint && <p className={styles.hint}>{hint}</p>
         )}
-      </div>
 
-      {/*
-        «−5» без пояснений читался как загадка. Теперь вопрос задан словами,
-        а варианты — сегментами одной ширины: «сейчас» или «N мин назад».
-        Выбор действует на следующее нажатие большой кнопки и сбрасывается.
-      */}
-      <div className={styles.when}>
-        <span className={styles.whenLabel} id="when-label">
-          Когда {(isSleeping ? words.wokeUp : words.fellAsleep).toLowerCase()}?
-        </span>
-        <div className={styles.offsets} role="group" aria-labelledby="when-label">
+        {!since && <div className="muted">Первый сон ещё не отмечен</div>}
+
+        {stale ? (
+          <Link href="/day" className="time">
+            Похоже, пробуждение не отметили · вписать время
+          </Link>
+        ) : (
+          hint && <div className="time">{hint}</div>
+        )}
+
+        {sinceClock && (
+          <Link href="/day" className="muted">
+            {showElapsed ? 'с' : 'Последняя отметка'} {sinceClock} · изменить
+          </Link>
+        )}
+      </section>
+
+      <div className="controls">
+        <div className="seg" role="group" aria-label="Время отметки">
           {OFFSETS.map((value) => (
             <button
               key={value}
               type="button"
               aria-pressed={chosen === value}
-              aria-label={value === 0 ? 'Сейчас' : `${value} минут назад`}
+              aria-label={value === 0 ? 'Сейчас' : `${value} мин назад`}
               disabled={unavailable(value)}
               onClick={() => {
                 haptic('select');
                 setError(null);
                 setOffset(value);
               }}
-              className={`${styles.offset} ${chosen === value ? styles.offsetOn : ''}`}
             >
-              {value === 0 ? (
-                'сейчас'
-              ) : (
-                <>
-                  <span className={styles.offsetMain}>{value} мин</span>
-                  <span className={styles.offsetSub}>назад</span>
-                </>
-              )}
+              {value ? `−${value} мин` : 'Сейчас'}
             </button>
           ))}
         </div>
+
+        <Link href="/day?add=1" className="manual">
+          <svg
+            width="19"
+            height="19"
+            viewBox="0 0 20 20"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            aria-hidden="true"
+          >
+            <path d="M10 3v14M3 10h14" />
+          </svg>
+          Внести сон вручную
+        </Link>
       </div>
-    </div>
+    </>
   );
 }

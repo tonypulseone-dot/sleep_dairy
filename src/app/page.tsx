@@ -3,29 +3,23 @@ import { redirect } from 'next/navigation';
 import { and, asc, desc, eq, gte, isNotNull, isNull } from 'drizzle-orm';
 import { db } from '@/db';
 import { accessGrants, rhythmNorms, sleeps } from '@/db/schema';
-import { IconBottle, IconChart, IconForward, IconImport, IconToy } from '@/components/Icons';
-import { gigachatConfigured } from '@/lib/gigachat';
+import { IconChart, IconForward, IconMoon, IconSun, IconUser } from '@/components/Icons';
 import { SexPrompt } from '@/components/SexPrompt';
 import { defaultConsultant } from '@/lib/default-consultant';
-import { BrandMark } from '@/components/BrandMark';
 import { SleepToggle } from '@/components/SleepToggle';
 import { ageWords } from '@/lib/pro-format';
-import { TelegramBoot } from '@/components/TelegramBoot';
 import { currentChild, currentParent } from '@/lib/session';
 import { todayOf } from '@/lib/today';
 import { ageInMonths, ownNapLength, ownNightLength, rhythmHint } from '@/lib/rhythm';
 import { forecast } from '@/lib/plan';
 import {
   localDate,
-  dayStartInstant,
   formatDuration,
   openingNight,
   shiftDate,
-  sleepKindOf,
   summarizeDay,
   type DayWindow,
 } from '@/lib/sleep-day';
-import styles from './page.module.css';
 
 /** 85 → «1 ч 25 мин». */
 function human(minutes: number): string {
@@ -37,7 +31,7 @@ function human(minutes: number): string {
 
 export default async function Home() {
   const parent = await currentParent();
-  if (!parent) return <TelegramBoot botUsername={process.env.TELEGRAM_BOT_USERNAME} />;
+  if (!parent) redirect('/welcome');
 
   const child = await currentChild(parent.id);
   if (!child) redirect('/onboarding');
@@ -82,7 +76,6 @@ export default async function Home() {
       .map((row) => ({ startedAt: row.startedAt, endedAt: row.endedAt }));
   const totals = summarizeDay(today, records, window, now, openingNight(recordsOf(shiftDate(today, 1)), window));
 
-  // Ориентир: сперва ритм самого ребёнка, и только пока его нет — её таблица.
   const weekDays = Array.from({ length: 7 }, (_, offset) => {
     const sleepDay = shiftDate(today, -offset);
     return summarizeDay(sleepDay, recordsOf(sleepDay), window, now, openingNight(recordsOf(shiftDate(sleepDay, 1)), window));
@@ -98,8 +91,6 @@ export default async function Home() {
       : `В этом возрасте бодрствуют ${human(hint.min)} – ${human(hint.max)}. Это ориентир, а не мерка`
     : null;
 
-  // Пока малыш спит, маме важно, сколько обычно длится сон, а не бодрствование.
-  // Только по его собственным дням: сегодняшний не берём — он ещё идёт.
   const pastDays = weekDays.slice(1);
   const sleepLength = open && child.showRhythmHint
     ? open.kind === 'night'
@@ -112,17 +103,12 @@ export default async function Home() {
       ? `Ночью обычно спит около ${human(sleepLength)}`
       : `Дневной сон обычно длится около ${human(sleepLength)}`;
 
-  const predictions = forecast(child.sleepPlan, weekRows, today, window.timeZone, localDate(now,window.timeZone));
-  const next = open ? predictions[0] : predictions.find(event => event.at >= +now && event.label !== 'Пробуждение');
+  const predictions = forecast(child.sleepPlan, weekRows, today, window.timeZone, localDate(now, window.timeZone));
+  const next = open ? predictions[0] : predictions.find((event) => event.at >= +now && event.label !== 'Пробуждение');
   const hintText = next ? `${next.label} · ориентир ${next.time}` : open ? sleepHintText : wakeHintText;
-
-  const elapsedToday = Math.round((now.getTime() - dayStartInstant(today, window).getTime()) / 60000);
 
   const lastEnded = endedRows[0] ?? null;
 
-  // Мамы, заведённые до того, как доступ стал оформляться при регистрации:
-  // один раз предлагаем открыть дневник консультанту. Если мама уже решала —
-  // открывала или закрывала доступ, — больше не спрашиваем.
   const consultant = await defaultConsultant();
   const [everGranted] = consultant
     ? await db
@@ -133,157 +119,90 @@ export default async function Home() {
     : [null];
   const askConsultant = consultant && !everGranted ? consultant : null;
 
-  // Сон длиннее двадцати часов означает не рекорд, а забытую отметку.
   const STALE_AFTER_MINUTES = 20 * 60;
   const stale =
     open !== null && (now.getTime() - open.startedAt.getTime()) / 60000 > STALE_AFTER_MINUTES;
 
-  /*
-   * Строка поддержки — из просьбы Виктории: «может быть какие-то даже
-   * поддерживающие слова в пользу мамы». Держим её осмысленной, а не
-   * умилительной: ночью она повторяет её же метод — не брать телефон,
-   * отметить утром.
-   */
-  const isNight = elapsedToday >= 0 && elapsedToday <= 1440 && sleepKindOf(now, window) === 'night';
-  const support = stale
-    ? null
-    : open
-      ? isNight
-        ? 'Ночь. Отложите телефон — отметите утром.'
-        : 'Спит. Это время можно потратить на себя.'
-      : null;
-
   const dateLabel = new Intl.DateTimeFormat('ru-RU', {
+    weekday: 'long',
     day: 'numeric',
     month: 'long',
     timeZone: parent.timeZone,
   }).format(now);
 
+  const timeFmt = new Intl.DateTimeFormat('ru-RU', {
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+    timeZone: parent.timeZone,
+  });
+  const sinceDate = open ? open.startedAt : lastEnded?.endedAt ?? null;
+  const sinceClock = sinceDate ? timeFmt.format(sinceDate) : null;
+  const emptyDay = todayRows.length === 0;
+
   return (
-    <main className={styles.screen}>
-      <header className={styles.head}>
-        <div className={styles.dayHeading}>
-          <BrandMark compact />
-          <span className={styles.date}>{dateLabel}</span>
-        </div>
-        <div className={styles.identity}>
-          <p className={styles.name}>{child.name}</p>
-          <span className={styles.date}>{ageWords(child.birthDate,new Date(localDate(now,parent.timeZone)))}</span>
-        </div>
-      </header>
+    <main className="iosMain home">
+      <div className="screenBody">
+        <header>
+          <div className="brand" role="img" aria-label="Спи уже." />
+          <Link href="/settings" className="identity">
+            <span>
+              <strong>{child.name}</strong>
+              <small>{ageWords(child.birthDate, new Date(localDate(now, parent.timeZone)))}</small>
+            </span>
+            <i>
+              <IconUser size={21} />
+            </i>
+          </Link>
+        </header>
 
-      {child.sex === null && <SexPrompt name={child.name} />}
+        {child.sex === null && <SexPrompt name={child.name} />}
 
-      {askConsultant && (
-        <Link href={`/connect?c=${encodeURIComponent(askConsultant.slug)}`} className={styles.invite}>
-          <span className={styles.inviteTitle}>{askConsultant.name} пока не видит ваш дневник</span>
-          <span className={styles.inviteText}>Открыть доступ, чтобы консультант видел сны малыша</span>
-        </Link>
-      )}
+        {askConsultant && (
+          <Link href={`/connect?c=${encodeURIComponent(askConsultant.slug)}`} className="panel inviteCard">
+            <strong>{askConsultant.name} пока не видит ваш дневник</strong>
+            <span>Открыть доступ, чтобы консультант видел сны малыша</span>
+          </Link>
+        )}
 
-      {support && <p className={styles.support}>{support}</p>}
+        <div className="todayDate">{dateLabel}</div>
 
-      <div className={styles.stage}>
         <SleepToggle
           sleepingSince={open ? open.startedAt.toISOString() : null}
           awakeSince={lastEnded?.endedAt ? lastEnded.endedAt.toISOString() : null}
+          sinceClock={sinceClock}
           hint={hintText}
           stale={stale}
           sex={child.sex}
         />
+
+        <Link href="/day" className="panel totals" aria-label="Открыть дневник за сегодня">
+          <span className="wide">
+            Сон за сутки <IconForward size={18} />
+          </span>
+          <span className="metric day">
+            <span>
+              <IconSun size={16} />
+              Днём
+            </span>
+            <b>{emptyDay ? '—' : formatDuration(totals.daySleep)}</b>
+          </span>
+          <span className="metric night">
+            <span>
+              <IconMoon size={16} />
+              Ночью
+            </span>
+            <b>{emptyDay ? '—' : formatDuration(totals.nightSleep)}</b>
+          </span>
+          <span className="metric total">
+            <span>
+              <IconChart size={16} />
+              Всего
+            </span>
+            <b>{emptyDay ? '—' : formatDuration(totals.totalSleep)}</b>
+          </span>
+        </Link>
       </div>
-
-      {/* Забыла нажать вовремя или вносит вчерашний день — отдельная заметная кнопка. */}
-      <Link href="/day?add=1" className={styles.manual}>
-        <span className={styles.manualPlus} aria-hidden="true">+</span>
-        <span className={styles.manualText}>
-          <span className={styles.manualTitle}>Внести сон вручную</span>
-          <span className={styles.manualSub}>забыли отметить — сегодня, вчера или раньше</span>
-        </span>
-      </Link>
-
-      {/* Сны, которые мама раньше вела в другом приложении, — скриншотами. */}
-      {gigachatConfigured() && (
-        <Link href="/import" className={styles.transfer}>
-          <span className={styles.transferIcon} aria-hidden="true">
-            <IconImport size={20} />
-          </span>
-          <span className={styles.manualText}>
-            <span className={styles.transferTitle}>Перенести из другого приложения</span>
-            <span className={styles.manualSub}>скриншоты или заметки — время перепишем сами</span>
-          </span>
-        </Link>
-      )}
-
-      <Link href="/day" className={styles.totals} aria-label="Открыть дневник за сегодня">
-        {todayRows.length > 0 ? (
-          <>
-            <div className={styles.totalsRow}>
-              <div className={styles.total}>
-                <span className={styles.totalValue}>{formatDuration(totals.daySleep)}</span>
-                <span className={styles.totalLabel}>
-                  <i className={`${styles.dot} ${styles.dotDay}`} aria-hidden="true" />
-                  дневной
-                </span>
-              </div>
-              <div className={styles.divider} aria-hidden="true" />
-              <div className={styles.total}>
-                <span className={styles.totalValue}>{formatDuration(totals.nightSleep)}</span>
-                <span className={styles.totalLabel}>
-                  <i className={`${styles.dot} ${styles.dotNight}`} aria-hidden="true" />
-                  ночной
-                </span>
-              </div>
-              <div className={styles.divider} aria-hidden="true" />
-              <div className={styles.total}>
-                <span className={styles.totalValue}>{formatDuration(totals.totalSleep)}</span>
-                <span className={styles.totalLabel}>за сутки</span>
-              </div>
-            </div>
-            {/* Из чего сложились сутки — одной полоской, теми же цветами, что на кольце. */}
-            {totals.totalSleep > 0 && (
-              <div className={styles.split} aria-hidden="true">
-                {totals.daySleep > 0 && <i className={styles.splitDay} style={{ flexGrow: totals.daySleep }} />}
-                {totals.nightSleep > 0 && <i className={styles.splitNight} style={{ flexGrow: totals.nightSleep }} />}
-              </div>
-            )}
-            {/* Карточка ведёт в день — пусть это будет видно, а не угадывается. */}
-            <span className={styles.more}>
-              Сны и бодрствования за день <IconForward size={16} />
-            </span>
-          </>
-        ) : (
-          <span className={styles.empty}>Записей пока нет — открыть дневник</span>
-        )}
-      </Link>
-
-      <nav className={styles.tiles} aria-label="Разделы">
-        {child.feedingLog && (
-          <Link href="/feeding" className={`${styles.tile} ${styles.tileFeeding}`}>
-            <span className={styles.tileIcon} aria-hidden="true">
-              <IconBottle />
-            </span>
-            <span className={styles.tileText}>
-              <span className={styles.tileTitle}>Кормления</span>
-              <span className={styles.tileSub}>объём и время</span>
-            </span>
-          </Link>
-        )}
-        <Link href="/activities" className={`${styles.tile} ${styles.tileActivities}`}>
-          <span className={styles.tileIcon} aria-hidden="true">
-            <IconToy />
-          </span>
-          <span className={styles.tileText}>
-            <span className={styles.tileTitle}>Чем заняться</span>
-            <span className={styles.tileSub}>игры по возрасту</span>
-          </span>
-        </Link>
-        <Link href="/stats" className={styles.tile}>
-          <span className={styles.tileIcon} aria-hidden="true"><IconChart /></span>
-          <span className={styles.tileText}><span className={styles.tileTitle}>Статистика</span>
-            <span className={styles.tileSub}>сон по дням</span></span>
-        </Link>
-      </nav>
     </main>
   );
 }

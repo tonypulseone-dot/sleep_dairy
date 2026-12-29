@@ -64,6 +64,7 @@ export function ProLogin() {
           {pending ? 'Входим…' : 'Войти'}
         </button>
       <Link href="/pro/register" className={styles.linkish}>Создать аккаунт консультанта</Link>
+      <Link href="/welcome" className={styles.linkish}>Выбрать другую роль</Link>
       </form>
     </main>
   );

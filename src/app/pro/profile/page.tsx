@@ -23,14 +23,8 @@ export default async function ProfilePage() {
     contactUrl: user.contactUrl ?? "",
     services: user.services,
   };
-  const botName = process.env.TELEGRAM_BOT_USERNAME;
-  const appShortName = process.env.TELEGRAM_APP_SHORT_NAME;
   const slug = encodeURIComponent(user.slug);
-  const inviteLink = !botName
-    ? `${process.env.APP_URL ?? ""}/connect?c=${slug}`
-    : appShortName
-      ? `https://t.me/${botName}/${appShortName}?startapp=${slug}`
-      : `https://t.me/${botName}?start=${slug}`;
+  const inviteLink = `${process.env.APP_URL || "https://stillup.ru"}/connect?c=${slug}`;
 
   return (
     <main className={styles.page}>

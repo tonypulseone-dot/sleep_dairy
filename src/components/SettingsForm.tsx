@@ -1,6 +1,5 @@
 'use client';
 
-import { ParentLogin } from '@/app/login/ParentLogin';
 import { parentLogout } from '@/app/login/actions';
 import { unwrap } from '@/lib/action-result';
 import { useState, useTransition } from 'react';
@@ -188,9 +187,10 @@ export function SettingsForm(props: Props) {
 
       <section className={styles.block}>
         <h2>Аккаунт родителя</h2>
-        {props.login ? <><div>{props.login}</div>
-          <form action={parentLogout}><button className={styles.chip}>Выйти из аккаунта</button></form></> :
-          <details><summary>Настроить вход на iPhone</summary><ParentLogin link/></details>}
+        {props.login && <div className={styles.hint}>{props.login}</div>}
+        <form action={parentLogout}>
+          <button className={styles.chip}>Выйти из аккаунта</button>
+        </form>
       </section>
 
       <section className={styles.block}>

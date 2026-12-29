@@ -11,8 +11,16 @@
 }
 .back:hover { color: var(--ink); background: var(--surface); }
 
-.block { display: flex; flex-direction: column; gap: 10px; }
-.block h2 { font-size: 15px; font-weight: 600; margin: 0; letter-spacing: -.005em; }
+.block {
+  display: flex; flex-direction: column; gap: 10px;
+  padding: 18px; border-radius: 26px;
+  border: 1px solid var(--glass-edge, var(--line));
+  background: var(--glass, var(--surface));
+  box-shadow: var(--shade, var(--shadow-soft));
+  -webkit-backdrop-filter: blur(22px) saturate(155%);
+  backdrop-filter: blur(22px) saturate(155%);
+}
+.block h2 { font-size: 16px; font-weight: 700; margin: 0; letter-spacing: -.015em; }
 .hint { font-size: 13.5px; color: var(--ink-2); margin: 0; }
 
 .times { display: flex; gap: 10px; }

@@ -44,13 +44,11 @@ export function insideTelegram(): boolean {
   return Boolean(app?.initData) && (app?.isVersionAtLeast?.('6.1') ?? false);
 }
 
-/** Фон страницы в каждой теме — тот же, что --bg в globals.css. */
-export const THEME_BG: Record<Theme, string> = { light: '#F5F4F7', dark: '#19191F' };
+/** Фон страницы в каждой теме — совпадает с --bg в parent.css. */
+export const THEME_BG: Record<Theme, string> = { light: '#f4f2fb', dark: '#16152b' };
 
 /**
- * Красит рамку Telegram — шапку над приложением и подложку при прокрутке —
- * в цвет нашей темы. Иначе при светлой теме над приложением висит тёмная
- * шапка Telegram, а при оттягивании экрана из-под страницы выглядывает чужой фон.
+ * Красит рамку клиента (если открыто во встроенной оболочке).
  */
 export function paintTelegram(theme: Theme) {
   const app = webApp();
@@ -64,7 +62,7 @@ export function paintTelegram(theme: Theme) {
     }
     if (atLeast('7.10')) app.setBottomBarColor?.(color);
   } catch {
-    // Старый клиент Telegram: оставляем его цвета, приложение от этого не ломается.
+    // Оставляем цвета по умолчанию.
   }
 }
 
@@ -72,6 +70,12 @@ export function paintTelegram(theme: Theme) {
 export function applyTheme(theme: Theme) {
   document.documentElement.dataset.theme = theme;
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', THEME_BG[theme]);
+  try {
+    (window as { webkit?: { messageHandlers?: { appearance?: { postMessage(v: string): void } } } })
+      .webkit?.messageHandlers?.appearance?.postMessage(theme);
+  } catch {
+    // Вне нативной iOS-оболочки.
+  }
   paintTelegram(theme);
 }
 

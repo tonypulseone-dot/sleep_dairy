@@ -9,16 +9,15 @@ import { guard, UserError } from '@/lib/action-result';
 import { hashPassword, verifyPassword } from '@/lib/password';
 import { beginLogin } from '@/lib/login-limit';
 
-export async function accessDiary(mode: 'login'|'register'|'link', identifier: string, password: string, zone: string) {
+export async function accessDiary(mode: 'login'|'register', identifier: string, password: string, zone: string) {
   return guard(async () => {
     const login = typeof identifier === 'string' ? identifier.trim().toLowerCase() : '';
     if (!/^[a-z0-9][a-z0-9._-]{3,39}$/.test(login)) throw new UserError('Логин от 4 до 40 символов. Используйте латинские буквы и цифры.');
     if (typeof password !== 'string' || password.length < 10 || password.length > 128)
       throw new UserError('Пароль должен содержать от 10 до 128 символов.');
-    if (mode !== 'login' && mode !== 'register' && mode !== 'link') throw new UserError('Выберите способ входа.');
+    if (mode !== 'login' && mode !== 'register') throw new UserError('Выберите способ входа.');
     const parent = await currentParent();
-    if (mode === 'link' && !parent?.telegramId) throw new UserError('Откройте настройки дневника в Telegram.');
-    if (mode !== 'link' && parent) throw new UserError('Сначала выйдите из текущего аккаунта.');
+    if (parent) throw new UserError('Сначала выйдите из текущего аккаунта.');
     const done = await beginLogin('parent',login);
     if (mode === 'login') {
       const [row] = await db.select().from(parentLogins).where(eq(parentLogins.login,login)).limit(1);
@@ -32,13 +31,13 @@ export async function accessDiary(mode: 'login'|'register'|'link', identifier: s
       } catch { /* The parent can adjust the time zone in settings. */ }
       const passwordHash = hashPassword(password);
       const owner = await db.transaction(async tx => {
-        const id = parent?.id ?? (await tx.insert(parents).values({timeZone}).returning({id:parents.id}))[0].id;
+        const id = (await tx.insert(parents).values({timeZone}).returning({id:parents.id}))[0].id;
         const [created] = await tx.insert(parentLogins).values({parentId:id,login,passwordHash})
           .onConflictDoNothing().returning({id:parentLogins.parentId});
-        if (!created) throw new UserError('Логин уже занят или дневник уже подключён.');
+        if (!created) throw new UserError('Этот логин уже занят.');
         return id;
       });
-      if (!parent) await setSessionCookie(owner);
+      await setSessionCookie(owner);
     }
     await done();
     return {ok:true};

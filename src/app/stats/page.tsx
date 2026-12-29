@@ -3,7 +3,6 @@ import { redirect } from 'next/navigation';
 import { BackButton } from '@/components/BackButton';
 import { DailyStats, type StatDayView } from '@/components/DailyStats';
 import { IconBack, IconForward } from '@/components/Icons';
-import { TelegramBoot } from '@/components/TelegramBoot';
 import { METRIC_KEYS, periodDays, type MetricKey } from '@/lib/daily-stats';
 import { loadStatDays } from '@/lib/daily-stats-data';
 import { currentChild, currentParent } from '@/lib/session';
@@ -32,7 +31,7 @@ export default async function StatsPage({
   searchParams: Promise<{ p?: string; to?: string; m?: string }>;
 }) {
   const parent = await currentParent();
-  if (!parent) return <TelegramBoot botUsername={process.env.TELEGRAM_BOT_USERNAME} />;
+  if (!parent) redirect('/login');
   const child = await currentChild(parent.id);
   if (!child) redirect('/onboarding');
 

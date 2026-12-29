@@ -3,7 +3,6 @@ import { redirect } from 'next/navigation';
 import { asc, eq } from 'drizzle-orm';
 import { db } from '@/db';
 import { activityGroups } from '@/db/schema';
-import { TelegramBoot } from '@/components/TelegramBoot';
 import { currentChild, currentParent } from '@/lib/session';
 import { ageInMonths } from '@/lib/rhythm';
 import { forAge, pickGroup } from '@/lib/activity-groups';
@@ -22,7 +21,7 @@ import { IconToy } from '@/components/Icons';
  */
 export default async function ActivitiesPage({ searchParams }: { searchParams: Promise<{ g?: string }> }) {
   const parent = await currentParent();
-  if (!parent) return <TelegramBoot botUsername={process.env.TELEGRAM_BOT_USERNAME} />;
+  if (!parent) redirect('/login');
 
   const child = await currentChild(parent.id);
   if (!child) redirect('/onboarding');

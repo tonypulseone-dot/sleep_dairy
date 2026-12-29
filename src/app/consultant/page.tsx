@@ -3,12 +3,11 @@ import { and, desc, eq, isNull } from 'drizzle-orm';
 import { db } from '@/db';
 import { accessGrants, consultants } from '@/db/schema';
 import { ConsultantList } from '@/components/ConsultantAccess';
-import { TelegramBoot } from '@/components/TelegramBoot';
 import { currentChild, currentParent } from '@/lib/session';
 
 export default async function ConsultantPage() {
   const parent = await currentParent();
-  if (!parent) return <TelegramBoot botUsername={process.env.TELEGRAM_BOT_USERNAME} />;
+  if (!parent) redirect('/login');
 
   const child = await currentChild(parent.id);
   if (!child) redirect('/onboarding');

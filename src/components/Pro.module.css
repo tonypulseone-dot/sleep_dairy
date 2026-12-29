@@ -5,13 +5,15 @@
  * таблица должна читаться на скриншоте.
  */
 
-.loginScreen { min-height: 100%; display: grid; place-items: center; padding: 24px 16px; }
+.loginScreen { min-height: 100dvh; display: grid; place-items: center; padding: 24px 16px; }
 .loginForm {
   width: 100%; max-width: 380px;
   display: flex; flex-direction: column; gap: 14px;
-  background: var(--surface); border: 1px solid var(--line);
-  border-radius: var(--radius);
-  box-shadow: var(--shadow-soft); padding: 26px 24px 24px;
+  background: var(--glass, var(--surface)); border: 1px solid var(--glass-edge, var(--line));
+  border-radius: 26px;
+  box-shadow: var(--shade, var(--shadow-soft)); padding: 26px 24px 24px;
+  -webkit-backdrop-filter: blur(22px) saturate(155%);
+  backdrop-filter: blur(22px) saturate(155%);
 }
 .loginForm h1 { font-family: var(--font-display); font-size: 22px; font-weight: 600; letter-spacing: -.015em; margin: 0; }
 

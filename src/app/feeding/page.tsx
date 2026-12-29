@@ -3,13 +3,12 @@ import { and, asc, eq } from 'drizzle-orm';
 import { db } from '@/db';
 import { feedings } from '@/db/schema';
 import { FeedingDiary, type FeedingRow } from '@/components/FeedingDiary';
-import { TelegramBoot } from '@/components/TelegramBoot';
 import { currentChild, currentParent } from '@/lib/session';
 import { sleepDayOf, type DayWindow } from '@/lib/sleep-day';
 
 export default async function FeedingPage() {
   const parent = await currentParent();
-  if (!parent) return <TelegramBoot botUsername={process.env.TELEGRAM_BOT_USERNAME} />;
+  if (!parent) redirect('/login');
 
   const child = await currentChild(parent.id);
   if (!child) redirect('/onboarding');

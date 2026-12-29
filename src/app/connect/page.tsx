@@ -3,7 +3,6 @@ import { and, eq, isNull } from 'drizzle-orm';
 import { db } from '@/db';
 import { accessGrants, consultants } from '@/db/schema';
 import { ConnectPrompt } from '@/components/ConsultantAccess';
-import { TelegramBoot } from '@/components/TelegramBoot';
 import { currentChild, currentParent } from '@/lib/session';
 
 export default async function ConnectPage({
@@ -12,7 +11,7 @@ export default async function ConnectPage({
   searchParams: Promise<{ c?: string }>;
 }) {
   const parent = await currentParent();
-  if (!parent) return <TelegramBoot botUsername={process.env.TELEGRAM_BOT_USERNAME} />;
+  if (!parent) redirect('/login');
 
   // Анкету заполняем до согласия: консультанту нужен уже заведённый ребёнок.
   const child = await currentChild(parent.id);
