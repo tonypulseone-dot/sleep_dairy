@@ -7,7 +7,7 @@ import { consultants } from '@/db/schema';
  *
  * Пока приложение — только для клиенток Виктории, её доступ оформляется
  * сразу при регистрации (с согласием мамы в анкете). Кто это — задаёт
- * DEFAULT_CONSULTANT_SLUG; если он не задан, а консультант в базе один,
+ * DEFAULT_CONSULTANT_SLUG; если он не задан, а консультант в базе один и он модератор,
  * берём его. Когда консультантов станет несколько, без явной настройки
  * никто по умолчанию не подключается.
  */
@@ -18,5 +18,5 @@ export async function defaultConsultant() {
     return bySlug ?? null;
   }
   const all = await db.select().from(consultants).limit(2);
-  return all.length === 1 ? all[0] : null;
+  return all.length === 1 && all[0].isModerator ? all[0] : null;
 }

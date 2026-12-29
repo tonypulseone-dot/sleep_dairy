@@ -1,8 +1,8 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import { and, desc, eq, isNull } from 'drizzle-orm';
+import { and, desc, eq, isNull, count, countDistinct, gte } from 'drizzle-orm';
 import { db } from '@/db';
-import { accessGrants, children, parents } from '@/db/schema';
+import { accessGrants, children, parents, consultantProfiles, consultants, sleeps } from '@/db/schema';
 import { currentConsultant } from '@/lib/pro-session';
 import { ageLabel } from '@/lib/pro-format';
 import { localDate } from '@/lib/sleep-day';
@@ -26,10 +26,18 @@ export default async function ProHome() {
     .from(accessGrants)
     .innerJoin(children, eq(children.id, accessGrants.childId))
     .innerJoin(parents, eq(parents.id, children.parentId))
-    .where(and(eq(accessGrants.consultantId, consultant.id), isNull(accessGrants.revokedAt)))
+    .where(and(eq(accessGrants.consultantId, consultant.id), isNull(accessGrants.revokedAt), isNull(children.archivedAt)))
     .orderBy(desc(accessGrants.grantedAt));
 
   const now = new Date();
+  // Moderator counters contain no identities or diary contents.
+  const overview = consultant.isModerator ? await Promise.all([
+    db.select({n:count()}).from(children).where(isNull(children.archivedAt)),
+    db.select({n:countDistinct(sleeps.childId)}).from(sleeps).innerJoin(children,eq(children.id,sleeps.childId))
+      .where(and(isNull(children.archivedAt),gte(sleeps.startedAt,new Date(+now-7*86400000)))),
+    db.select({n:count()}).from(consultants).where(eq(consultants.showcaseStatus,'published')),
+    db.select({n:count()}).from(consultantProfiles).where(eq(consultantProfiles.status,'pending')),
+  ]) : null;
   const dateFormat = new Intl.DateTimeFormat('ru-RU', {
     day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC',
   });
@@ -48,6 +56,13 @@ export default async function ProHome() {
         </nav>
       </header>
 
+      {overview && <section aria-label="Статистика сервиса">
+        <h2 className={styles.clientsTitle}>Статистика сервиса</h2>
+        <div className={styles.overview}>
+          {['Дневников','С записями за 7 дней','Анкет опубликовано','На проверке'].map((label,i)=>
+            <div key={label}><strong>{overview[i][0].n}</strong>{label}</div>)}
+        </div>
+      </section>}
       <section aria-labelledby="clients-title">
         <h2 id="clients-title" className={styles.clientsTitle}>Клиенты</h2>
         {clients.length === 0 ? (

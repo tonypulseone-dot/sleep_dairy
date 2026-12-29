@@ -1,67 +1,11 @@
-import { createHmac, timingSafeEqual } from 'node:crypto';
-import { cookies } from 'next/headers';
+import { endSession, issueSession, sessionOwner } from './login-session';
 import { and, desc, eq, isNull } from 'drizzle-orm';
 import { db } from '@/db';
 import { children, parents } from '@/db/schema';
 
-const COOKIE = 'sd_session';
-const MAX_AGE = 60 * 60 * 24 * 180;
-
-function secret(): string {
-  const value = process.env.SESSION_SECRET ?? process.env.TELEGRAM_BOT_TOKEN;
-  if (value) return value;
-  if (process.env.NODE_ENV === 'production') {
-    throw new Error('SESSION_SECRET не задан — сессии нельзя подписать');
-  }
-  return 'dev-secret';
-}
-
-function sign(value: string): string {
-  return createHmac('sha256', secret()).update(value).digest('hex');
-}
-
-/** Кука подписана: подменить id родителя в браузере не выйдет. */
-export function packSession(parentId: string): string {
-  return `${parentId}.${sign(parentId)}`;
-}
-
-export function unpackSession(raw: string | undefined): string | null {
-  if (!raw) return null;
-  const at = raw.lastIndexOf('.');
-  if (at <= 0) return null;
-  const parentId = raw.slice(0, at);
-  const signature = raw.slice(at + 1);
-  const expected = sign(parentId);
-  if (signature.length !== expected.length) return null;
-  try {
-    if (!timingSafeEqual(Buffer.from(signature, 'hex'), Buffer.from(expected, 'hex'))) return null;
-  } catch {
-    return null;
-  }
-  return parentId;
-}
-
-export async function setSessionCookie(parentId: string) {
-  const store = await cookies();
-  store.set(COOKIE, packSession(parentId), {
-    httpOnly: true,
-    sameSite: 'lax',
-    secure: process.env.NODE_ENV === 'production',
-    path: '/',
-    maxAge: MAX_AGE,
-  });
-}
-
-/** Выйти из сессии: нужна при удалении дневника, чтобы кука не вела на пустоту. */
-export async function clearSessionCookie() {
-  const store = await cookies();
-  store.delete(COOKIE);
-}
-
-export async function currentParentId(): Promise<string | null> {
-  const store = await cookies();
-  return unpackSession(store.get(COOKIE)?.value);
-}
+export const setSessionCookie = (id: string) => issueSession('parentId', id);
+export const clearSessionCookie = () => endSession('parentId');
+export const currentParentId = () => sessionOwner('parentId');
 
 export async function currentParent() {
   const id = await currentParentId();

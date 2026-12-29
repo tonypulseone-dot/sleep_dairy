@@ -200,3 +200,7 @@
 
 /* Статистика по дням в карточке клиентки — заголовок и карточки цифр. */
 .statsBlock { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+
+.overview { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(140px,44%),1fr)); gap:10px; }
+.overview div { border:1px solid var(--line); background:var(--surface); padding:15px; border-radius:20px; font-size:13px; color:var(--ink-2); }
+.overview strong { display:block; font-size:26px; font-variant-numeric:tabular-nums; color:var(--night-ink); }

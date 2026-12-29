@@ -1,5 +1,6 @@
 'use server';
 
+import { validPlan, type SleepPlan } from '@/lib/plan';
 import { UserError, guard } from '@/lib/action-result';
 import { revalidatePath } from 'next/cache';
 import { and, desc, eq, gt, isNull, lt, ne, or } from 'drizzle-orm';
@@ -45,6 +46,15 @@ async function requireContext() {
     timeZone: parent.timeZone,
   };
   return { parent, child, window };
+}
+
+export async function savePlan(value: SleepPlan | null) {
+  const { child, parent } = await requireContext();
+  if (value !== null && !validPlan(value)) throw new UserError('Проверьте режим');
+  const sleepPlan = value && {morning: value.morning, wakes: value.wakes, naps: value.naps};
+  await db.update(children).set({sleepPlan}).where(and(eq(children.id, child.id),eq(children.parentId, parent.id)));
+  revalidatePath('/plan');
+  revalidatePath('/');
 }
 
 function shiftBack(now: Date, minutesAgo: number): Date {
@@ -186,6 +196,7 @@ export interface OnboardingInput {
   sex: ChildSex;
   /** Согласие открыть дневник консультанту по умолчанию (см. defaultConsultant). */
   consent: boolean;
+  consultantId: string | null;
   birthDate: string;
   dueDate?: string | null;
   isPreterm: boolean;
@@ -206,8 +217,9 @@ export async function createChild(input: OnboardingInput) {
 
     // Приложение — для клиенток консультанта: без согласия дневник ему не откроется,
     // а по 152-ФЗ передавать данные о здоровье ребёнка без согласия нельзя.
-    const consultant = await defaultConsultant();
-    if (consultant && !input.consent) {
+    const consultant = parent.telegramId ? await defaultConsultant() : null;
+    if ((consultant?.id ?? null) !== input.consultantId) throw new UserError('Консультант изменился. Откройте анкету заново.');
+    if (consultant && input.consent !== true) {
       throw new UserError(`Отметьте согласие — без него ${consultant.name} не увидит дневник`);
     }
     if (!/^\d{4}-\d{2}-\d{2}$/.test(input.birthDate)) throw new UserError('Не заполнена дата рождения');
@@ -438,7 +450,7 @@ export async function setThemePref(pref: 'auto' | 'light' | 'dark') {
  * а дневник остаётся у неё навсегда.
  * ------------------------------------------------------------------ */
 
-export async function grantAccess(slug: string) {
+export async function grantAccess(slug: string, consultantId: string, consent: boolean) {
   return guard(async () => {
     const { child } = await requireContext();
 
@@ -447,25 +459,29 @@ export async function grantAccess(slug: string) {
       .from(consultants)
       .where(eq(consultants.slug, slug))
       .limit(1);
-    if (!consultant) throw new UserError('Консультант не найден');
+    if (!consultant || consultant.id !== consultantId) throw new UserError('Ссылка изменилась. Откройте приглашение заново.');
+    if (consent !== true) throw new UserError('Подтвердите доступ к дневнику');
 
-    const [existing] = await db
-      .select()
-      .from(accessGrants)
-      .where(
-        and(
-          eq(accessGrants.childId, child.id),
-          eq(accessGrants.consultantId, consultant.id),
-          isNull(accessGrants.revokedAt),
-        ),
-      )
-      .limit(1);
-    if (existing) return;
+    await db.transaction(async tx => {
+      await tx.select({ id: children.id }).from(children).where(eq(children.id, child.id)).for('update');
+      const [existing] = await tx
+        .select()
+        .from(accessGrants)
+        .where(
+          and(
+            eq(accessGrants.childId, child.id),
+            eq(accessGrants.consultantId, consultant.id),
+            isNull(accessGrants.revokedAt),
+          ),
+        )
+        .limit(1);
+      if (existing) return;
 
-    await db.insert(accessGrants).values({
-      childId: child.id,
-      consultantId: consultant.id,
-      consentVersion: CONSENT_VERSION,
+      await tx.insert(accessGrants).values({
+        childId: child.id,
+        consultantId: consultant.id,
+        consentVersion: CONSENT_VERSION,
+      });
     });
     revalidatePath('/consultant');
   });
@@ -481,7 +497,7 @@ export async function revokeAccess(grantId: string) {
     await db
       .update(accessGrants)
       .set({ revokedAt: new Date() })
-      .where(eq(accessGrants.id, grantId));
+      .where(and(eq(accessGrants.childId, child.id), eq(accessGrants.consultantId, grant.consultantId), isNull(accessGrants.revokedAt)));
     revalidatePath('/consultant');
   });
 }

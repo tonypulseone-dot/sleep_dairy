@@ -3,6 +3,7 @@ import {
   formatTimeOfDay,
   localMinutes,
   shiftDate,
+  validDate,
   sleepKindOf,
   durationMinutes,
   type DayWindow,
@@ -174,15 +175,10 @@ export function diaryPeriod(
   today: string,
   requested = 7,
 ) {
-  const valid = (s: string | undefined): s is string =>
-    !!s &&
-    /^\d{4}-\d{2}-\d{2}$/.test(s) &&
-    Number.isFinite(Date.parse(s)) &&
-    new Date(s).toISOString().slice(0, 10) === s;
-  const end = valid(to) && to <= today ? to : today;
+  const end = validDate(to) && to <= today ? to : today;
   const fallback = [5, 7, 10, 14, 30].includes(requested) ? requested : 7;
   const start =
-    valid(from) && from <= end && from >= shiftDate(end, -89)
+    validDate(from) && from <= end && from >= shiftDate(end, -89)
       ? from
       : shiftDate(end, -fallback + 1);
   const dates: string[] = [];

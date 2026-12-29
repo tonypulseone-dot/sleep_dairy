@@ -17,7 +17,7 @@ export async function POST(request: Request) {
    * ещё и явный ALLOW_DEV_LOGIN — забыть выставить его безопасно,
    * забыть снять уже нет.
    */
-  if (body.dev && process.env.NODE_ENV !== 'production' && process.env.ALLOW_DEV_LOGIN === '1') {
+  if (body?.dev === true && process.env.NODE_ENV !== 'production' && process.env.ALLOW_DEV_LOGIN === '1') {
     const parent = await upsertParent({ telegramId: 'dev-1', firstName: 'Разработка' });
     await setSessionCookie(parent.id);
     return NextResponse.json({ ok: true, dev: true, invite: null });
@@ -27,7 +27,7 @@ export async function POST(request: Request) {
   if (!token) {
     return new NextResponse('Приложение не настроено: нет токена бота', { status: 500 });
   }
-  if (!body.initData) {
+  if (typeof body?.initData !== 'string' || !body.initData || body.initData.length > 16384) {
     return new NextResponse('Откройте приложение через Telegram', { status: 400 });
   }
 

@@ -10,11 +10,14 @@
 .big {
   --outline: url('/brand/sleep-outline-light.png');
   position: relative;
-  width: min(60vw, 234px);
+  width: min(75vw, 282px);
   min-height: 64px;
   aspect-ratio: 2.25;
-  display: grid;
-  place-items: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
   isolation: isolate;
   border-radius: 50%;
   transition: transform 140ms ease;
@@ -34,10 +37,12 @@
   --outline: url('/brand/sleep-outline-dark.png');
 }
 
+.timer { line-height: 1.2; font-weight: 520; font-size: clamp(11px, 3.15vw, 13px); color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .bigLabel {
   font-family: var(--font-ui);
-  font-size: clamp(19px, 5.4vw, 25px);
-  font-weight: 600;
+  font-size: clamp(20px, 5.9vw, 25px);
+  letter-spacing: -.04em;
+  font-weight: 790;
   white-space: nowrap;
 }
 

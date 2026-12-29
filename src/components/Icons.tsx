@@ -29,6 +29,10 @@ function Svg({ size = 22, children }: IconProps & { children: React.ReactNode })
   );
 }
 
+export function IconHome(props: IconProps) {
+  return <Svg {...props}><path d="M3 10 12 3l9 7v10H15v-7H9v7H3z" /></Svg>;
+}
+
 export function IconBack(props: IconProps) {
   return <Svg {...props}><path d="M14.5 5.5 8 12l6.5 6.5" /></Svg>;
 }

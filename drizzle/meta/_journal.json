@@ -113,6 +113,27 @@
       "when": 1794567530915,
       "tag": "0015_consultant_showcase",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1798320019665,
+      "tag": "0016_sleep_plan",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1798321887392,
+      "tag": "0017_login_sessions",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1798391009042,
+      "tag": "0018_parent_accounts",
+      "breakpoints": true
     }
   ]
 }

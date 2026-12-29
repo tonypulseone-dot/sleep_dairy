@@ -1,3 +1,5 @@
+import { sql } from 'drizzle-orm';
+import { db } from '@/db';
 import { NextResponse } from 'next/server';
 
 /**
@@ -6,6 +8,13 @@ import { NextResponse } from 'next/server';
  */
 export const dynamic = 'force-dynamic';
 
-export function GET() {
-  return NextResponse.json({ ok: true, version: process.env.APP_VERSION ?? 'dev' });
+export async function GET() {
+  const version = process.env.APP_VERSION ?? 'dev';
+  const headers = { 'Cache-Control': 'no-store' };
+  try {
+    await db.execute(sql`SELECT 1 FROM parents, sleeps, login_sessions, parent_logins LIMIT 0`);
+    return NextResponse.json({ok:true, database:true, version}, {headers});
+  } catch {
+    return NextResponse.json({ok:false, database:false, version}, {status:503, headers});
+  }
 }

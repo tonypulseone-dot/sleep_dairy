@@ -16,7 +16,7 @@ export interface GrantView {
 }
 
 /** Экран согласия: мама пришла по ссылке и решает, открывать ли дневник. */
-export function ConnectPrompt({ slug, consultantName }: { slug: string; consultantName: string }) {
+export function ConnectPrompt({ slug, consultantId, consultantName }: { consultantId: string; slug: string; consultantName: string }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -26,7 +26,7 @@ export function ConnectPrompt({ slug, consultantName }: { slug: string; consulta
     setError(null);
     startTransition(async () => {
       try {
-        unwrap(await grantAccess(slug));
+        unwrap(await grantAccess(slug, consultantId, agreed));
         router.replace('/consultant');
         router.refresh();
       } catch (cause) {

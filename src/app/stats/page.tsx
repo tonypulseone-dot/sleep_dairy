@@ -7,13 +7,12 @@ import { TelegramBoot } from '@/components/TelegramBoot';
 import { METRIC_KEYS, periodDays, type MetricKey } from '@/lib/daily-stats';
 import { loadStatDays } from '@/lib/daily-stats-data';
 import { currentChild, currentParent } from '@/lib/session';
-import { shiftDate, type DayWindow } from '@/lib/sleep-day';
+import { validDate, shiftDate, type DayWindow } from '@/lib/sleep-day';
 import { todayOf } from '@/lib/today';
 import { shortDate, withDayLabels } from '@/lib/stat-labels';
 import styles from './stats.module.css';
 
 const PERIODS = [5, 7, 14] as const;
-const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 const TABS: { key: MetricKey | 'all'; label: string }[] = [
   { key: 'all', label: 'Все' },
@@ -48,7 +47,7 @@ export default async function StatsPage({
   const query = await searchParams;
   const asked = Number(query.p);
   const period = (PERIODS as readonly number[]).includes(asked) ? asked : 5;
-  const last = query.to && DATE.test(query.to) && query.to < today ? query.to : today;
+  const last = query.to && validDate(query.to) && query.to < today ? query.to : today;
   const tab = TABS.some((item) => item.key === query.m) ? (query.m as MetricKey | 'all') : 'all';
 
   const days = periodDays(last, period);

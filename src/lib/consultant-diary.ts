@@ -8,7 +8,7 @@ export async function loadConsultantDiary(
   childId: string,
   query: { from?: string; to?: string; p?: string },
 ) {
-  if (!/^[0-9a-f-]{36}$/i.test(childId)) return null;
+  if (!/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(childId)) return null;
   const [access] = await db
     .select()
     .from(accessGrants)
@@ -24,7 +24,7 @@ export async function loadConsultantDiary(
   const [child] = await db
     .select()
     .from(children)
-    .where(eq(children.id, childId));
+    .where(and(eq(children.id, childId), isNull(children.archivedAt)));
   if (!child) return null;
   const [parent] = await db
     .select()

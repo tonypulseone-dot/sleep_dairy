@@ -1,3 +1,6 @@
+import { eq } from 'drizzle-orm';
+import { db } from '@/db';
+import { parentLogins } from '@/db/schema';
 import { redirect } from 'next/navigation';
 import { SettingsForm } from '@/components/SettingsForm';
 import { TelegramBoot } from '@/components/TelegramBoot';
@@ -11,8 +14,11 @@ export default async function SettingsPage() {
   const child = await currentChild(parent.id);
   if (!child) redirect('/onboarding');
 
+  const [account] = await db.select({login:parentLogins.login}).from(parentLogins)
+    .where(eq(parentLogins.parentId,parent.id)).limit(1);
   return (
     <SettingsForm
+      login={account?.login ?? null}
       dayBoundary={formatTimeOfDay(child.dayBoundaryMinutes)}
       nightFrom={formatTimeOfDay(child.nightFromMinutes)}
       timeZone={parent.timeZone}

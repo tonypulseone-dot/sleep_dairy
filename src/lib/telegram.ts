@@ -31,6 +31,7 @@ export function verifyInitData(raw: string, botToken: string, now: Date = new Da
   if (!raw || !botToken) return null;
 
   const params = new URLSearchParams(raw);
+  if (new Set(params.keys()).size !== params.size) return null;
   const hash = params.get('hash');
   if (!hash) return null;
   params.delete('hash');
@@ -50,7 +51,8 @@ export function verifyInitData(raw: string, botToken: string, now: Date = new Da
   if (!authDateRaw) return null;
   const authDate = new Date(Number(authDateRaw) * 1000);
   if (Number.isNaN(authDate.getTime())) return null;
-  if ((now.getTime() - authDate.getTime()) / 1000 > MAX_AGE_SECONDS) return null;
+  const age = (now.getTime() - authDate.getTime()) / 1000;
+  if (age < -60 || age > MAX_AGE_SECONDS) return null;
 
   const userRaw = params.get('user');
   if (!userRaw) return null;
@@ -61,7 +63,7 @@ export function verifyInitData(raw: string, botToken: string, now: Date = new Da
   } catch {
     return null;
   }
-  if (typeof user?.id !== 'number') return null;
+  if (!Number.isSafeInteger(user?.id) || user.id <= 0) return null;
 
   return {
     user,

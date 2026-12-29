@@ -42,5 +42,5 @@ export default async function ConnectPage({
     .limit(1);
   if (open) redirect('/');
 
-  return <ConnectPrompt slug={slug} consultantName={consultant.name} />;
+  return <ConnectPrompt consultantId={consultant.id} slug={slug} consultantName={consultant.name} />;
 }

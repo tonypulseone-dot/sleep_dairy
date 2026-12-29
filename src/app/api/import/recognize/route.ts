@@ -77,7 +77,7 @@ export async function POST(request: Request) {
       : await recognizeNotes(notes ?? '', today);
     return NextResponse.json(result);
   } catch (error) {
-    console.error('Перенос снов: ошибка распознавания', error);
+    console.error('Перенос снов: ошибка распознавания', error instanceof GigaChatError ? error.kind : 'unknown');
     if (error instanceof GigaChatError && error.kind === 'quota') {
       return fail('Распознавание временно недоступно: закончился лимит. Внесите сны вручную или попробуйте позже', 503);
     }

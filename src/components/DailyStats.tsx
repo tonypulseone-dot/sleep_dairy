@@ -67,7 +67,7 @@ function Metric({ metric, days, linkDays }: { metric: MetricKey; days: StatDayVi
   }, [days.length]);
 
   const readout = (() => {
-    if (active === null) {
+    if (active === null || !days[active]) {
       return summary.average === null ? (
         <>пока нет законченных суток</>
       ) : (

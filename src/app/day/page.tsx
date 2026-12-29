@@ -10,12 +10,11 @@ import {
   formatDuration,
   durationMinutes,
   openingNight,
-  shiftDate,
+  validDate, shiftDate,
   summarizeDay,
   type DayWindow,
 } from '@/lib/sleep-day';
 
-const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 export default async function DayPage({
   searchParams,
@@ -38,7 +37,7 @@ export default async function DayPage({
   const today = await todayOf(child.id, window, now);
   const query = await searchParams;
   const requested = query.d;
-  const sleepDay = requested && DATE.test(requested) ? requested : today;
+  const sleepDay = requested && validDate(requested) ? requested : today;
 
   // Сутки дня и первый сон следующих: если он ночной, это «уход в ночь» —
   // им заканчивается бодрствование этого дня.

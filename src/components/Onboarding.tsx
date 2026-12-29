@@ -35,7 +35,7 @@ const FEEDING = [
   { value: 'mixed', label: 'Смешанное' },
 ] as const;
 
-export function Onboarding({ consultantName }: { consultantName: string | null }) {
+export function Onboarding({ consultantId, consultantName }: { consultantId: string | null; consultantName: string | null }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -72,7 +72,7 @@ export function Onboarding({ consultantName }: { consultantName: string | null }
     }
     startTransition(async () => {
       try {
-        unwrap(await createChild({ name, sex, consent, birthDate, dueDate, isPreterm, healthNotes, temperament, feedingType }));
+        unwrap(await createChild({ name, sex, consent, consultantId, birthDate, dueDate, isPreterm, healthNotes, temperament, feedingType }));
         router.replace('/');
         router.refresh();
       } catch (cause) {

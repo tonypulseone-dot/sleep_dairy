@@ -3,19 +3,20 @@ import { redirect } from 'next/navigation';
 import { and, asc, desc, eq, gte, isNotNull, isNull } from 'drizzle-orm';
 import { db } from '@/db';
 import { accessGrants, rhythmNorms, sleeps } from '@/db/schema';
-import { IconBottle, IconChart, IconForward, IconImport, IconSettings, IconToy, IconUser } from '@/components/Icons';
+import { IconBottle, IconChart, IconForward, IconImport, IconToy } from '@/components/Icons';
 import { gigachatConfigured } from '@/lib/gigachat';
 import { SexPrompt } from '@/components/SexPrompt';
 import { defaultConsultant } from '@/lib/default-consultant';
 import { BrandMark } from '@/components/BrandMark';
 import { SleepToggle } from '@/components/SleepToggle';
-import { ThemeToggle } from '@/components/ThemeToggle';
+import { ageWords } from '@/lib/pro-format';
 import { TelegramBoot } from '@/components/TelegramBoot';
 import { currentChild, currentParent } from '@/lib/session';
 import { todayOf } from '@/lib/today';
 import { ageInMonths, ownNapLength, ownNightLength, rhythmHint } from '@/lib/rhythm';
-import { resolveTheme } from '@/lib/theme';
+import { forecast } from '@/lib/plan';
 import {
+  localDate,
   dayStartInstant,
   formatDuration,
   openingNight,
@@ -111,7 +112,9 @@ export default async function Home() {
       ? `Ночью обычно спит около ${human(sleepLength)}`
       : `Дневной сон обычно длится около ${human(sleepLength)}`;
 
-  const hintText = open ? sleepHintText : wakeHintText;
+  const predictions = forecast(child.sleepPlan, weekRows, today, window.timeZone, localDate(now,window.timeZone));
+  const next = open ? predictions[0] : predictions.find(event => event.at >= +now && event.label !== 'Пробуждение');
+  const hintText = next ? `${next.label} · ориентир ${next.time}` : open ? sleepHintText : wakeHintText;
 
   const elapsedToday = Math.round((now.getTime() - dayStartInstant(today, window).getTime()) / 60000);
 
@@ -161,18 +164,11 @@ export default async function Home() {
       <header className={styles.head}>
         <div className={styles.dayHeading}>
           <BrandMark compact />
-          <p className={styles.name}>{child.name}</p>
           <span className={styles.date}>{dateLabel}</span>
         </div>
-        <div className={styles.tools}>
-          {/* Статистика по дням: бодрствование, дневной, ночной и суточный сон. */}
-          <Link href="/stats" className={styles.tool} aria-label="Статистика">
-            <IconChart />
-          </Link>
-          <ThemeToggle theme={resolveTheme(parent.themePref, window, now)} className={styles.tool} />
-          <Link href="/settings" className={styles.tool} aria-label="Настройки">
-            <IconSettings />
-          </Link>
+        <div className={styles.identity}>
+          <p className={styles.name}>{child.name}</p>
+          <span className={styles.date}>{ageWords(child.birthDate,new Date(localDate(now,parent.timeZone)))}</span>
         </div>
       </header>
 
@@ -282,12 +278,10 @@ export default async function Home() {
             <span className={styles.tileSub}>игры по возрасту</span>
           </span>
         </Link>
-        <Link href="/consultants" className={styles.tile}>
-          <span className={styles.tileIcon} aria-hidden="true"><IconUser /></span>
-          <span className={styles.tileText}>
-            <span className={styles.tileTitle}>Консультанты</span>
-            <span className={styles.tileSub}>подход, услуги и цены</span>
-          </span>
+        <Link href="/stats" className={styles.tile}>
+          <span className={styles.tileIcon} aria-hidden="true"><IconChart /></span>
+          <span className={styles.tileText}><span className={styles.tileTitle}>Статистика</span>
+            <span className={styles.tileSub}>сон по дням</span></span>
         </Link>
       </nav>
     </main>

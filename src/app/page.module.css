@@ -16,28 +16,18 @@
 
 .name {
   font-family: var(--font-display);
-  font-size: 21px;
-  font-weight: 600;
-  letter-spacing: -.01em;
+  font-size: 23px;
+  line-height: 1.16;
+  font-weight: 790;
+  letter-spacing: -.04em;
   margin: 0;
   overflow-wrap: anywhere;
 }
 
 .date { font-size: 13px; color: var(--ink-3); }
 
-/* Статистика, тема и настройки — круглые кнопки справа от имени, под большой палец. */
-.tools { display: flex; gap: 6px; margin: -4px -6px 0 0; flex: none; }
-.tool {
-  width: 44px; height: 44px;
-  display: grid; place-items: center;
-  color: var(--ink-2); text-decoration: none;
-  background: var(--surface);
-  border: 1px solid var(--line-soft);
-  border-radius: 50%;
-  transition: color 140ms ease, background 140ms ease, transform 120ms ease;
-}
-.tool:hover { color: var(--ink); }
-.tool:active { transform: scale(.94); }
+.identity { min-width: 0; text-align: right; }
+.dayHeading { flex: none; }
 
 .stage { flex: 1; display: grid; place-items: center; padding-block: clamp(8px, 4vh, 28px); }
 
@@ -59,7 +49,7 @@
 .totals:hover { border-color: var(--ink-3); }
 
 .totalsRow { display: flex; align-items: center; gap: 4px; }
-.total { flex: 1; text-align: center; }
+.total { flex: 1; min-width: 0; text-align: center; }
 
 /* Цветные метки видов сна — у подписей, сами цифры остаются цветом текста. */
 .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; vertical-align: 1px; }
@@ -74,7 +64,7 @@
 .totalValue {
   display: block;
   font-size: 19px;
-  font-weight: 600;
+  font-weight: 720;
   font-variant-numeric: tabular-nums;
   letter-spacing: -.01em;
 }

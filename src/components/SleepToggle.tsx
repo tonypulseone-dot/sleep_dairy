@@ -1,5 +1,6 @@
 'use client';
 
+import { elapsedLabel } from '@/lib/plan';
 import { unwrap } from '@/lib/action-result';
 import { useEffect, useState, useTransition } from 'react';
 import Link from 'next/link';
@@ -18,15 +19,6 @@ interface Props {
   /** Сон идёт неправдоподобно долго: похоже, забыли отметить пробуждение. */
   stale: boolean;
   sex: ChildSex | null;
-}
-
-/** 72 → «1 ч 12 мин». Для мамы, а не для таблицы. */
-function human(minutes: number): string {
-  if (minutes < 1) return 'меньше минуты';
-  if (minutes < 60) return `${minutes} мин`;
-  const hours = Math.floor(minutes / 60);
-  const rest = minutes % 60;
-  return rest === 0 ? `${hours} ч` : `${hours} ч ${rest} мин`;
 }
 
 const OFFSETS = [0, 5, 10, 15] as const;
@@ -54,8 +46,9 @@ export function SleepToggle({
     const from = new Date(since).getTime();
     const tick = () => setElapsed(Math.max(0, Math.floor((Date.now() - from) / 60_000)));
     tick();
-    const timer = setInterval(tick, 20_000);
-    return () => clearInterval(timer);
+    const timer = setInterval(tick, 5_000);
+    document.addEventListener('visibilitychange', tick);
+    return () => { clearInterval(timer); document.removeEventListener('visibilitychange', tick); };
   }, [since]);
 
   // Без отсчёта (ни одного сна) показываем не старое значение, а ничего.
@@ -95,6 +88,7 @@ export function SleepToggle({
         className={styles.big}
       >
         <span className={styles.bigLabel}>{isSleeping ? words.wokeUp : words.fellAsleep}</span>
+        {minutes !== null && <small className={styles.timer}>{elapsedLabel(minutes,isSleeping)}</small>}
       </button>
 
       {error && (
@@ -104,22 +98,7 @@ export function SleepToggle({
       )}
 
       <div className={styles.status} aria-live="polite">
-        <p className={styles.elapsed}>
-          {minutes === null
-            ? since
-              ? ' '
-              : 'Первый сон ещё не отмечен'
-            : stale
-              ? 'Сон идёт больше суток'
-              : isSleeping
-                ? `Спит ${human(minutes)}`
-                : `Бодрствует ${human(minutes)}`}
-        </p>
-        {/*
-          «Спит 98 ч» маму не информирует, а пугает. Сон дольше двадцати
-          часов — почти всегда забытая отметка, поэтому говорим прямо и
-          ведём туда, где время пробуждения можно вписать задним числом.
-        */}
+        {!since && <p className={styles.elapsed}>Первый сон ещё не отмечен</p>}
         {stale ? (
           <p className={styles.hint}>
             Похоже, пробуждение не отметили.{' '}

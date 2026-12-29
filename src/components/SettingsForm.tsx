@@ -1,5 +1,7 @@
 'use client';
 
+import { ParentLogin } from '@/app/login/ParentLogin';
+import { parentLogout } from '@/app/login/actions';
 import { unwrap } from '@/lib/action-result';
 import { useState, useTransition } from 'react';
 import Link from 'next/link';
@@ -39,6 +41,7 @@ const THEMES = [
 ] as const;
 
 interface Props {
+  login: string | null;
   dayBoundary: string;
   nightFrom: string;
   timeZone: string;
@@ -181,6 +184,13 @@ export function SettingsForm(props: Props) {
             </button>
           ))}
         </div>
+      </section>
+
+      <section className={styles.block}>
+        <h2>Аккаунт родителя</h2>
+        {props.login ? <><div>{props.login}</div>
+          <form action={parentLogout}><button className={styles.chip}>Выйти из аккаунта</button></form></> :
+          <details><summary>Настроить вход на iPhone</summary><ParentLogin link/></details>}
       </section>
 
       <section className={styles.block}>

@@ -8,7 +8,7 @@
     "build:runtime": "esbuild migrate=src/db/migrate.ts bot=src/bot/index.ts seed-norms=scripts/seed-norms.ts seed-activities=scripts/seed-activities.ts seed-consultant=scripts/seed-consultant.ts gigachat-check=scripts/gigachat-check.ts --bundle --platform=node --target=node22 --format=cjs --outdir=runtime --out-extension:.js=.cjs --external:pg-native --log-level=warning",
     "start": "next start",
     "lint": "eslint",
-    "test": "tsx --test src/**/*.test.ts",
+    "test": "tsx --test src/**/*.test.ts ios/client/*.test.ts",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "db:studio": "drizzle-kit studio",
@@ -22,14 +22,16 @@
     "db:apply:prod": "node --experimental-strip-types src/db/migrate.ts"
   },
   "dependencies": {
-    "@telegram-apps/sdk-react": "^3.3.9",
     "drizzle-orm": "^0.45.2",
     "grammy": "^1.46.0",
-    "next": "16.3.5",
+    "next": "16.5.3",
     "pg": "^8.23.0",
     "react": "19.2.8",
     "react-dom": "19.2.8",
     "server-only": "^0.0.1"
+  },
+  "overrides": {
+    "@esbuild-kit/core-utils": { "esbuild": "$esbuild" }
   },
   "devDependencies": {
     "@types/node": "^20",
@@ -39,7 +41,7 @@
     "drizzle-kit": "^0.31.10",
     "esbuild": "^0.25.12",
     "eslint": "^9",
-    "eslint-config-next": "16.3.5",
+    "eslint-config-next": "16.5.3",
     "tsx": "^4.23.13",
     "typescript": "^5"
   }

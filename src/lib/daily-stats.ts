@@ -8,6 +8,7 @@
  * Сегодняшние сутки ещё идут: их цифры показываем, но в среднее, минимум,
  * максимум они не идут.
  */
+import { diaryColumns } from './consultant-table';
 import {
   durationMinutes,
   openingNight,
@@ -23,6 +24,7 @@ export const METRIC_KEYS: MetricKey[] = ['wake', 'day', 'night', 'total'];
 export interface StatDay {
   sleepDay: string;
   isToday: boolean;
+  complete: boolean;
   /** Записей за сутки нет — цифр нет, это пропуск, а не ноль. */
   empty: boolean;
   /** Минуты. */
@@ -44,6 +46,7 @@ export function dailyStats(input: {
   today: string;
   now: Date;
 }): StatDay[] {
+  if (!input.days.length) return [];
   const byDay = new Map<string, StatRecord[]>();
   for (const record of input.records) {
     const list = byDay.get(record.sleepDay) ?? [];
@@ -51,11 +54,15 @@ export function dailyStats(input: {
     byDay.set(record.sleepDay, list);
   }
 
-  return input.days.map((sleepDay) => {
+  const until = nextDate(input.days.at(-1)!);
+  const period = input.records.filter(r => r.sleepDay >= input.days[0] && r.sleepDay <= until);
+  const columns = diaryColumns(input.days, period, input.window, input.now);
+  return input.days.map((sleepDay, index) => {
+    const column = columns[index];
     const rows = [...(byDay.get(sleepDay) ?? [])].sort((a, b) => a.startedAt.getTime() - b.startedAt.getTime());
     const isToday = sleepDay === input.today;
     if (rows.length === 0) {
-      return { sleepDay, isToday, empty: true, values: { wake: 0, day: 0, night: 0, total: 0 } };
+      return { sleepDay, isToday, complete: false, empty: true, values: { wake: 0, day: 0, night: 0, total: 0 } };
     }
     const nextNight = openingNight(byDay.get(nextDate(sleepDay)) ?? [], input.window);
     const totals = summarizeDay(sleepDay, rows, input.window, input.now, nextNight);
@@ -71,9 +78,10 @@ export function dailyStats(input: {
     return {
       sleepDay,
       isToday,
+      complete: sleepDay < input.today && column.complete,
       empty: false,
       values: {
-        wake: totals.totalWake + current,
+        wake: column.complete ? column.awake! : totals.totalWake + current,
         day: totals.daySleep,
         night: totals.nightSleep,
         total: totals.totalSleep,
@@ -91,7 +99,7 @@ export interface MetricSummary {
 
 /** Сутки, которые идут в среднее: закончились и записаны. */
 export function isComplete(day: StatDay): boolean {
-  return !day.isToday && !day.empty;
+  return day.complete;
 }
 
 export function summarizeMetric(days: StatDay[], key: MetricKey): MetricSummary {

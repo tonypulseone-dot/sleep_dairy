@@ -82,3 +82,13 @@ test('если записей нет совсем, сводки нет', () => {
   const summary = summarizeMetric(days, 'wake');
   assert.equal(summary.average, null);
 });
+
+test('дни без начальной или следующей ночи видны, но не меняют сводку', () => {
+  const days = dailyStats({
+    days: periodDays('2026-10-10', 3), records: records.slice(1), window: moscow,
+    today: '2026-10-11', now: msk('2026-10-11T12:00:00'),
+  });
+  assert.deepEqual(days.map(d => d.complete), [false, true, false]);
+  assert.equal(days[0].values.day, 180);
+  assert.deepEqual(summarizeMetric(days, 'day'), {average: 120, min: 120, max: 120});
+});

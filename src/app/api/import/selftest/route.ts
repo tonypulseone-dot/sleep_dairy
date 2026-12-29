@@ -14,7 +14,7 @@ import { IMPORT_FIXTURES } from '@/lib/import-fixtures';
  * Самопроверка распознавания: прогоняет эталонные скриншоты (выдуманные
  * данные, public/diag) через настоящий GigaChat и сравнивает с ожидаемым.
  * Нужна, чтобы настраивать подсказку модели без доступа к серверу.
- * Доступ — логин и пароль консультанта (Basic). Не чаще раза в 15 секунд.
+ * Доступ — логин и пароль модератора (Basic). Не чаще раза в 15 секунд.
  */
 
 let lastRun = 0;
@@ -28,12 +28,12 @@ async function authorized(request: Request): Promise<boolean> {
     .from(consultants)
     .where(eq(consultants.email, (email ?? '').trim().toLowerCase()))
     .limit(1);
-  return Boolean(consultant && verifyPassword(rest.join(':'), consultant.passwordHash));
+  return Boolean(consultant?.isModerator && verifyPassword(rest.join(':'), consultant.passwordHash));
 }
 
 export async function POST(request: Request) {
   if (!(await authorized(request))) {
-    return new NextResponse('Нужен логин консультанта', { status: 401, headers: { 'WWW-Authenticate': 'Basic' } });
+    return new NextResponse('Нужен логин модератора', { status: 401, headers: { 'WWW-Authenticate': 'Basic' } });
   }
   if (!gigachatConfigured()) return NextResponse.json({ error: 'GIGACHAT_AUTH_KEY не задан' }, { status: 503 });
   if (Date.now() - lastRun < 15_000) return NextResponse.json({ error: 'Не чаще раза в 15 секунд' }, { status: 429 });
@@ -65,8 +65,8 @@ export async function POST(request: Request) {
       parsed = run.result;
       stage = run.stage;
     }
-  } catch (error) {
-    return NextResponse.json({ case: fixture.id, error: error instanceof Error ? error.message : String(error) }, { status: 502 });
+  } catch {
+    return NextResponse.json({ case: fixture.id, error: 'Не удалось распознать тестовый пример' }, { status: 502 });
   }
   const found = parsed.sleeps.map((sleep) => `${sleep.date} ${sleep.start}-${sleep.end}${sleep.doubtful ? ' ?' : ''}`);
   const plain = new Set(found.map((item) => item.replace(' ?', '')));

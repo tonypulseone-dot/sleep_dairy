@@ -11,6 +11,6 @@ export default async function OnboardingPage() {
   const child = await currentChild(parent.id);
   if (child) redirect('/');
 
-  const consultant = await defaultConsultant();
-  return <Onboarding consultantName={consultant?.name ?? null} />;
+  const consultant = parent.telegramId ? await defaultConsultant() : null;
+  return <Onboarding consultantId={consultant?.id ?? null} consultantName={consultant?.name ?? null} />;
 }

@@ -48,11 +48,11 @@ export function TelegramBoot({ botUsername }: { botUsername?: string | null }) {
     return (
       <main className={styles.gate}>
         <BrandMark />
-        <h1>Дневник открывается в Telegram</h1>
+        <h1>Вход в дневник</h1>
         <p>
-          Это мини-приложение живёт внутри Telegram: там оно узнаёт вас без паролей.
-          Откройте бота и нажмите кнопку «Дневник».
+          Войдите по логину и паролю или откройте дневник в Telegram.
         </p>
+        <a className={styles.gateButton} href="/login">Войти без Telegram</a>
         {botUsername && (
           <a className={styles.gateButton} href={`https://t.me/${botUsername}`}>
             Открыть @{botUsername}

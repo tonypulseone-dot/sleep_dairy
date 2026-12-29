@@ -5,12 +5,16 @@ import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { and, eq, isNull } from 'drizzle-orm';
 import { db } from '@/db';
-import { accessGrants, consultantNotes, consultants } from '@/db/schema';
+import { accessGrants, children, consultantNotes, consultants } from '@/db/schema';
+import { beginLogin } from '@/lib/login-limit';
 import { verifyPassword } from '@/lib/password';
 import { clearProSession, currentConsultant, setProSession } from '@/lib/pro-session';
 
 export async function proLogin(email: string, password: string) {
   return guard(async () => {
+    if (typeof email !== 'string' || email.length > 254 || typeof password !== 'string' || password.length > 256)
+      throw new UserError('Неверная почта или пароль');
+    const done = await beginLogin('consultant', email.trim().toLowerCase());
     const [consultant] = await db
       .select()
       .from(consultants)
@@ -24,6 +28,7 @@ export async function proLogin(email: string, password: string) {
     }
 
     await setProSession(consultant.id);
+    await done();
   });
 }
 
@@ -42,11 +47,13 @@ async function consultantWithAccess(childId: string) {
   const [access] = await db
     .select({ id: accessGrants.id })
     .from(accessGrants)
+    .innerJoin(children, eq(children.id, accessGrants.childId))
     .where(
       and(
         eq(accessGrants.childId, childId),
         eq(accessGrants.consultantId, consultant.id),
         isNull(accessGrants.revokedAt),
+        isNull(children.archivedAt),
       ),
     )
     .limit(1);

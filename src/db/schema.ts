@@ -1,3 +1,4 @@
+import type { SleepPlan } from '../lib/plan';
 import type { ConsultantProfile } from '@/lib/showcase';
 import {
   boolean,
@@ -85,7 +86,7 @@ export const parents = pgTable(
   'parents',
   {
     id: uuid('id').defaultRandom().primaryKey(),
-    telegramId: text('telegram_id').notNull(),
+    telegramId: text('telegram_id'),
     firstName: text('first_name'),
     /** IANA-зона: от неё зависит, к каким суткам отнести ночной сон. */
     timeZone: text('time_zone').notNull().default('Europe/Moscow'),
@@ -99,6 +100,27 @@ export const parents = pgTable(
   },
   (table) => [uniqueIndex('parents_telegram_id_key').on(table.telegramId)],
 );
+
+// Логин родителя отделён от его анкеты и никогда не передаётся консультанту.
+export const parentLogins = pgTable('parent_logins', {
+  parentId: uuid('parent_id').primaryKey().references(() => parents.id, { onDelete: 'cascade' }),
+  login: text('login').notNull().unique(),
+  passwordHash: text('password_hash').notNull(),
+});
+
+export const loginLimits = pgTable('login_limits', {
+  key: text('key').primaryKey(),
+  attempts: integer('attempts').notNull(),
+  expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+}, table => [index('login_limits_expiry').on(table.expiresAt)]);
+
+// В базе остаётся только отпечаток случайного токена. Удаление владельца завершает сеансы.
+export const loginSessions = pgTable('login_sessions', {
+  tokenHash: text('token_hash').primaryKey(),
+  parentId: uuid('parent_id').references(() => parents.id, { onDelete: 'cascade' }),
+  consultantId: uuid('consultant_id').references(() => consultants.id, { onDelete: 'cascade' }),
+  expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+}, table => [index('login_sessions_expiry').on(table.expiresAt)]);
 
 export const children = pgTable(
   'children',
@@ -137,6 +159,7 @@ export const children = pgTable(
     nightFromMinutes: smallint('night_from_minutes').notNull().default(1140),
 
     /** Ориентир по режиму мам тревожит, поэтому его можно выключить. */
+    sleepPlan: jsonb('sleep_plan').$type<SleepPlan>(),
     showRhythmHint: boolean('show_rhythm_hint').notNull().default(true),
 
     archivedAt: timestamp('archived_at', { withTimezone: true }),
