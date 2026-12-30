@@ -42,13 +42,7 @@ final class SafeAreaWebView: WKWebView {
 
     func syncInsets(force: Bool = false) {
         guard let window, bounds.height > 0 else { return }
-        let safe = convert(window.safeAreaLayoutGuide.layoutFrame, from: window)
-        let insets = UIEdgeInsets(
-            top: max(0, safe.minY - bounds.minY),
-            left: max(0, safe.minX - bounds.minX),
-            bottom: max(0, bounds.maxY - safe.maxY),
-            right: max(0, bounds.maxX - safe.maxX)
-        )
+        let insets = window.safeAreaInsets
         guard force || appliedInsets != insets else { return }
         appliedInsets = insets
         evaluateJavaScript("""
@@ -163,6 +157,21 @@ private final class StillupHostController: UIViewController, WKNavigationDelegat
         ])
 
         loadRolePicker()
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(keyboardWillHide),
+            name: UIResponder.keyboardWillHideNotification,
+            object: nil
+        )
+    }
+
+    @objc private func keyboardWillHide() {
+        let sv = onlineWeb.scrollView
+        let maxY = max(0, sv.contentSize.height - sv.bounds.height)
+        let clampedY = min(max(0, sv.contentOffset.y), maxY)
+        if sv.contentOffset.x != 0 || sv.contentOffset.y != clampedY {
+            sv.setContentOffset(CGPoint(x: 0, y: clampedY), animated: true)
+        }
     }
 
     // The host controller lives for the whole app session, so script handlers are never removed.
